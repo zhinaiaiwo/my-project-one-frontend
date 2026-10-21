@@ -18,12 +18,46 @@ const BloodSugarValue = shallowRef({})        // 血糖图
 const sleepTimeValue = shallowRef({})                    // 睡眠时长图
 
 const BuildPicture = (title, xData, series) => ({
-    title: { text: title, left: 'center' },
-    tooltip: { trigger: 'axis' },
-    xAxis: { type: 'category', data: xData },
-    yAxis: { type: 'value' },
+    // title: { text: title, left: 'center' },
+    // tooltip: { trigger: 'axis' },
+    // xAxis: { type: 'category', data: xData },
+    // yAxis: { type: 'value' },
+    // series
+
+    title: {
+        text: title,
+        left: 'center',
+        textStyle: { fontSize: 16, color: '#333' } // 稍微调一下标题字号
+    },
+    tooltip: {
+        trigger: 'axis' // 鼠标悬浮显示当前数据的提示框
+    },
+    // 🌟 优化1：加上图例。如果 series 只有一条线，图例默认也会自动隐藏，不会突兀
+    legend: {
+        top: 'bottom', // 图例放在底部
+        data: series.map(item => item.name), // 自动提取 series 里的 name
+        selectedMode: false
+    },
+    // 🌟 优化2：控制图表绘图区域，防止标签被遮挡
+    grid: {
+        top: 50,      // 距离顶部，给 title 留空间
+        bottom: 50,   // 距离底部，给 legend 和 x轴留空间
+        left: '5%',
+        right: '5%',
+        containLabel: true // 确保坐标轴的标签不会溢出
+    },
+    xAxis: {
+        type: 'category',
+        data: xData,
+        // boundaryGap: false // 让折线图从 Y 轴直接开始，不留下空隙，更好看
+    },
+    yAxis: {
+        type: 'value',
+        // scale: true // 🌟 优化3：Y轴不从 0 开始，根据数据自动缩放，折线波动更直观
+    },
     series
 })
+
 
 // 模拟真实健康监测数据（一周）
 const getMockData = () => {

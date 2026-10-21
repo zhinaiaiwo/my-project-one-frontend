@@ -14,7 +14,7 @@ const userInfo = useInfoStores();
 
 const EnterHealthInformation = () => {
     console.log("录入身体健康信息")
-    router.push("/enter-health-information")
+    router.push("enter-health-information")
     console.log(info)
     userInfo.setInfo(info.value)
     console.log("useInfo =", userInfo.useInfo)
@@ -22,7 +22,7 @@ const EnterHealthInformation = () => {
 
 const HealthInformationDetails = () => {
     console.log("健康信息详情")
-    router.push('/health-information-details')
+    router.push('health-information-details')
 }
 
 const ChooseHealthManager = () => {

@@ -15,7 +15,7 @@ const user = reactive({
     phone: '132',
     DateOfBirth: '',   // 出生日期
 
-    emergency: { id: 2, name: '李四', relationship: 1, phone: '12345678901', mail: '' },   // 应急联系人
+    emergency: { name: '李四', relationship: 1, phone: '12345678901', mail: '' },   // 应急联系人
 
     createTime: new Date().toISOString(),  // 注册时间（只读）
     updateTime: new Date().toISOString(),  // 更新时间 (每次更新自动填写)

@@ -6,31 +6,32 @@ import { useRouter } from 'vue-router'
 
 const router = useRouter()
 
-const tableData = [
+// 字段与后端「已绑定用户」VO 对齐：
+// userId / username / phone / email / bindTime（即 admin_bind_request.audit_time）
+const tableData = ref([
     {
-        date: '2016-05-03',
-        username: 'Tom',
-        state: 'California',
-        city: 'Los Angeles',
-        address: 'No. 189, Grove St, Los Angeles',
-        zip: 'CA 90036',
+        id: 1,
+        userId: 2,
+        username: '张三',
+        phone: '13800000002',
+        email: 'zhangsan@example.com',
+        bindTime: '2026-10-12 10:20:00',
     },
     {
-        date: '2016-05-02',
-        username: 'Tom',
-        state: 'California',
-        city: 'Los Angeles',
-        address: 'No. 189, Grove St, Los Angeles',
-        zip: 'CA 90036',
+        id: 2,
+        userId: 4,
+        username: '王五',
+        phone: '13800000004',
+        email: 'wangwu@example.com',
+        bindTime: '2026-10-09 16:35:00',
     },
-
-]
+])
 
 
 const ConditionalSearch = ref({
     username: '',
     phone: '',
-    mail: '',
+    email: '',
 })
 
 const onSubmitSearch = () => {
@@ -92,7 +93,7 @@ const GiveAdvice = (id) => {
                     </el-col>
                     <el-col :span="8">
                         <el-form-item label="邮箱：">
-                            <el-input v-model="ConditionalSearch.mail" placeholder="请选择邮箱" />
+                            <el-input v-model="ConditionalSearch.email" placeholder="请选择邮箱" />
                         </el-form-item>
                     </el-col>
 
@@ -107,16 +108,14 @@ const GiveAdvice = (id) => {
         <div class="tableStyle">
             <!-- <template> -->
             <el-table :data="tableData" border style="width: 100%;" height="95%">
-                <el-table-column fixed prop="date" label="姓名" width="150" />
-                <el-table-column prop="username" label="电话" width="120" />
-                <el-table-column prop="state" label="邮箱" width="120" />
-                <el-table-column prop="city" label="绑定时间" width="320" />
-                <el-table-column prop="address" label="Address" width="600" />
-                <el-table-column prop="zip" label="操作">
+                <el-table-column fixed prop="username" label="姓名" width="150" />
+                <el-table-column prop="phone" label="电话" width="140" />
+                <el-table-column prop="email" label="邮箱" width="220" />
+                <el-table-column prop="bindTime" label="绑定时间" width="180" />
+                <el-table-column label="操作" width="260">
                     <template #default="{ row }">
-                        <!-- 后面需要更改为 ID, 上面的函数也要进行修改 -->
-                        <el-button type="primary" @click="CheckData(row.username)"> 查看健康数据 </el-button>
-                        <el-button type="success" @click="GiveAdvice(row.usernaem)"> 提供健康建议 </el-button>
+                        <el-button type="primary" @click="CheckData(row.userId)"> 查看健康数据 </el-button>
+                        <el-button type="success" @click="GiveAdvice(row.userId)"> 提供健康建议 </el-button>
                     </template>
                 </el-table-column>
             </el-table>

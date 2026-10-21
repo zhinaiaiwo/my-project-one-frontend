@@ -47,8 +47,8 @@ const HealthInformation = ref({
     Source: '',
     // 备注
     Remark: '',
-    // 记录时间, 自动生成
-    RecordTime: new Date().toISOString(),
+    // 记录时间, 自动生成, 后端生成
+    // RecordTime: new Date().toISOString(),
 })
 
 const symptomsMap = [
