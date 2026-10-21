@@ -1,0 +1,329 @@
+<!-- 选择健康管理员 -->
+
+<script setup>
+import { ref } from 'vue';
+
+import temp from '@/assets/temp.jpg'
+
+const userInfo = ref({
+    username: '张三',
+    id: 1,
+    Avatar: temp
+})
+
+const user = ref({
+    username: '张三',
+    id: 1,
+    admin: null,
+})
+
+const AdminName = ref()
+
+const admin = ref({
+    id: 1,
+    name: '管理1',
+    Avatar: temp,
+    phone: '12345678901',
+    mail: '123456789@qq.com',
+    review: 1
+})
+
+const admins = ref([
+    { id: 1, name: '管理1', Avatar: temp, phone: '12345678901' },
+    { id: 2, name: '管理2', Avatar: temp, phone: '12345678901' },
+    { id: 3, name: '管理3', Avatar: temp, phone: '12345678901' },
+    { id: 4, name: '管理4', Avatar: temp, phone: '12345678901' },
+    { id: 5, name: '管理5', Avatar: temp, phone: '12345678901' },
+    { id: 6, name: '管理6', Avatar: temp, phone: '12345678901' },
+    { id: 7, name: '管理7', Avatar: temp, phone: '12345678901' },
+    { id: 8, name: '管理8', Avatar: temp, phone: '12345678901' },
+    { id: 9, name: '管理9', Avatar: temp, phone: '12345678901' },
+    { id: 10, name: '管理10', Avatar: temp, phone: '12345678901' },
+    { id: 11, name: '管理11', Avatar: temp, phone: '12345678901' },
+    { id: 12, name: '管理12', Avatar: temp, phone: '12345678901' },
+    { id: 13, name: '管理13', Avatar: temp, phone: '12345678901' },
+    { id: 14, name: '管理14', Avatar: temp, phone: '12345678901' },
+    { id: 15, name: '管理15', Avatar: temp, phone: '12345678901' },
+    { id: 16, name: '管理16', Avatar: temp, phone: '12345678901' },
+])
+
+const msg = ref([
+    { id: 1, title: "8月建议", receivedTime: new Date().toISOString(), status: 0 }
+])
+
+const status = {
+    0: "未读",
+    1: "已读"
+}
+
+// 控制弹窗显示与隐藏
+const dialogVisible = ref(false)
+
+// 存储当前被点击的管理员数据
+const selectedAdmin = ref(null)
+
+// 点击卡片事件
+const handleCardClick = (admin) => {
+    selectedAdmin.value = admin
+    dialogVisible.value = true
+}
+
+
+const pageUp = () => {
+    user.value.admin = 1
+}
+
+const pageUpF = () => {
+    user.value.admin = null
+}
+
+const search = () => {
+    // 查询输入的管理员用户 （AdminName）
+    console.log(AdminName.value)
+}
+
+const Admincommint = (adminId) => {
+    // 提交选择管理员的 ID， （目前是提交 ID， 后续可能更改 ）
+    console.log(adminId)
+    dialogVisible.value = false
+
+    // 测试， 后续这个会改为重新查询一次 user
+    user.value.admin = 1
+}
+
+const cancel = () => {
+    // 解除绑定，并返回选择界面
+    console.log("解除绑定状态")
+}
+
+const repeat = (id) => {
+    // 重新提交一次申请
+    console.log(id)
+}
+
+</script>
+
+<template>
+    <div class='MainPage'>
+        <div class="IsMain">
+
+            <!-- <input type="button" @click="pageUp" value="点我为1" />
+            <input type="button" @click="pageUpF" value="点我为 null" /> -->
+
+
+            <div v-if="user.admin">
+                <!-- 选择过管理员的 -->
+                <h2 style="margin: 20px;" v-if="admin.review === 1">已通过</h2>
+                <h2 style="margin: 20px;" v-else-if="admin.review === -1">等待通过</h2>
+                <h2 style="margin: 20px;" v-else>不通过，请重新选这或申请</h2>
+                <el-descriptions direction="vertical" border style="margin-top: 20px">
+                    <el-descriptions-item :rowspan="3" :width="140" label="照片" align="center">
+                        <el-image style="width: 100px; height: 100px" :src=admin.Avatar />
+                    </el-descriptions-item>
+                    <el-descriptions-item label="姓名">{{ admin.name }}</el-descriptions-item>
+                    <el-descriptions-item label="手机">{{ admin.phone }}</el-descriptions-item>
+                    <el-descriptions-item label="邮箱">{{ admin.mail }}</el-descriptions-item>
+                    <el-descriptions-item label="是否通过">
+                        <el-tag v-if="admin.review === 1" type="success" effect="dark">通过</el-tag>
+                        <el-tag v-else-if="admin.review === -1" type="primary" effect="dark">待通过</el-tag>
+                        <el-tag v-else type="danger" effect="dark">不通过</el-tag>
+                    </el-descriptions-item>
+                    <el-descriptions-item label="操作" :span="2">
+                        <div v-if="admin.review === 1">
+                            <el-button type="danger" @click="cancel">取消选择</el-button>
+                        </div>
+                        <div v-else-if="admin.review === -1">
+                            <el-button type="danger" @click="cancel">取消选择</el-button>
+                        </div>
+                        <div v-else>
+                            <el-button type="primary" @click="cancel">重新选择</el-button>
+                            <el-button type="primary" @click="repeat(admin.id)">重新申请</el-button>
+                        </div>
+                    </el-descriptions-item>
+
+                    <el-descriptions-item label="提供的建议" v-if="admin.review === 1">
+                        <el-empty description="现在还没有任何建议" v-if="msg == null" />
+
+
+                        <el-table :data="msg">
+                            <!-- <el-table-column fixed prop="date" label="Date" width="150" /> -->
+                            <el-table-column fixd prop="title" label="标题" width="200" />
+                            <el-table-column prop="receivedTime" label="接收时间" width="400" />
+                            <el-table-column label="状态" width="200">
+                                <template #default="{ row }">
+                                    {{ status[row.status] }}
+                                </template>
+                            </el-table-column>
+
+                        </el-table>
+
+                    </el-descriptions-item>
+                </el-descriptions>
+
+
+
+            </div>
+
+            <div v-else>
+
+                <!-- 没选择管理员的 -->
+                <h2 style="margin: 20px;">请先选择你的健康管理员</h2>
+
+
+                <div class="condition">
+
+                    <el-row>
+                        <el-col :span="15">
+                            <el-form-item label="管理员姓名：">
+                                <div class="conditionSearch">
+                                    <el-input v-model.number="AdminName" placeholder="输入管理员的姓名" />
+                                    <el-button @click="search">搜索</el-button>
+                                </div>
+                            </el-form-item>
+                        </el-col>
+                    </el-row>
+                </div>
+
+
+
+                <div class="body-container">
+
+                    <!-- 管理员卡片 -->
+                    <div class="admin-card" v-for="admin in admins" :key="admin.id" @click="handleCardClick(admin)">
+
+                        <!-- img 框 -->
+                        <div class="img-box">
+                            <img :src="admin.Avatar" alt="avatar" style="width: 120px; height: 160px;">
+                        </div>
+
+                        <!-- name -->
+                        <div class='label'>{{ admin.name }}</div>
+                    </div>
+
+                </div>
+
+
+            </div>
+
+            <!-- 弹窗部分 -->
+            <el-dialog v-model="dialogVisible" title="管理员详情" width="300px" center>
+                <div v-if="selectedAdmin" style="text-align: center;">
+                    <img :src="selectedAdmin.Avatar"
+                        style="width: 150px; height: 150px; object-fit: cover; margin-bottom: 15px;" />
+                    <p style="font-size: 16px; font-weight: bold;">姓名：{{ selectedAdmin.name }}</p>
+                    <p style="font-size: 16px; font-weight: bold;">电话：{{ selectedAdmin.phone }}</p>
+                </div>
+                <template #footer>
+                    <span class="dialog-footer">
+                        <el-button @click="dialogVisible = false">取 消</el-button>
+                        <el-button type="primary" @click="Admincommint(selectedAdmin.id)">确 定</el-button>
+                    </span>
+                </template>
+            </el-dialog>
+
+        </div>
+
+    </div>
+
+</template>
+
+<style scoped>
+.MainPage {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    .IsMain {
+        width: 80%;
+        height: auto;
+        /* background: pink; */
+        text-align: center;
+        /* display: flex;
+        flex-direction: column; */
+        align-items: center;
+        justify-content: center;
+
+        el-tag {
+            width: 50px;
+            text-align: center;
+        }
+
+
+    }
+
+
+    .condition {
+        /* display: flex;
+            flex-direction: column; */
+        /* 搜索栏在上，卡片区域在下 */
+        align-items: center;
+        /* 让内部所有子元素水平居中 */
+        /* width: 100%; */
+        width: 70%;
+        justify-content: center;
+        margin: 0 auto;
+
+
+        .conditionSearch {
+            display: flex;
+            width: 90%;
+            gap: 10px;
+
+        }
+    }
+
+    .body-container {
+        /* border: 2px solid #333; */
+        padding: 20px;
+        width: 80%;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 15px;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto;
+
+
+        .admin-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            border: 2px solid #333;
+            padding: 10px;
+            width: 150px;
+            cursor: pointer;
+            /* 👈 新增：鼠标放上去变成小手 */
+            transition: all 0.2s;
+            /* 可选：增加一点过渡动画 */
+
+            .label {
+                font-size: 15px;
+                font-weight: bold;
+                text-align: center;
+                width: 100%;
+                word-break: break-all;
+            }
+
+            .img-box {
+                border: 1px solid #666;
+                width: 120px;
+                height: 120px;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                overflow: hidden;
+                margin-bottom: 5px;
+
+                img {
+                    width: 100%;
+                    height: 100%;
+                    object-fit: cover;
+                }
+            }
+
+        }
+    }
+}
+</style>
