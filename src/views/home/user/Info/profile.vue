@@ -22,20 +22,20 @@ const user = reactive({
 })
 
 const relationship = ref([
-    {value: 1, label: '配偶'},
-    {value: 2, label: '父亲'},
-    {value: 3, label: '母亲'},
-    {value: 4, label: '儿子'},
-    {value: 5, label: '女儿'},
-    {value: 6, label: '兄弟姐妹'},
-    {value: 7, label: '朋友'},
-    {value: 8, label: '其他'},
+    { value: 1, label: '配偶' },
+    { value: 2, label: '父亲' },
+    { value: 3, label: '母亲' },
+    { value: 4, label: '儿子' },
+    { value: 5, label: '女儿' },
+    { value: 6, label: '兄弟姐妹' },
+    { value: 7, label: '朋友' },
+    { value: 8, label: '其他' },
 
 ])
 
 
 const onSubmit = () => {
-    console.log('submit!')
+    console.log('submit!', user)
 }
 
 const resetForm = () => {
@@ -74,7 +74,8 @@ const value1 = ref('')
             <el-row>
                 <el-col :span="12">
                     <el-form-item label="出生日期：">
-                        <el-date-picker v-model="user.DateOfBirth" type="date" placeholder="选择出生日期" size='default' />
+                        <el-date-picker v-model="user.DateOfBirth" type="date" value-format="YYYY-MM-DD"
+                            placeholder="选择出生日期" size="default" />
                     </el-form-item>
                 </el-col>
 
@@ -101,7 +102,7 @@ const value1 = ref('')
             </el-divider>
 
             <el-form-item label="姓名：">
-                <el-input v-model="user.emergency.name"/>
+                <el-input v-model="user.emergency.name" />
             </el-form-item>
 
             <el-form-item label="关系">

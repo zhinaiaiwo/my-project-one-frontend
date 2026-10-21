@@ -174,7 +174,9 @@ const resetForm = () => {
             <el-row>
                 <el-col :span="12">
                     <el-form-item label="出生日期：">
-                        <el-date-picker v-model="user.DateOfBirth" type="date" placeholder="选择出生日期" size='default' />
+                        <el-date-picker v-model="user.DateOfBirth" type="date" value-format="YYYY-MM-DD"
+                            placeholder="选择出生日期" size="default" />
+
                     </el-form-item>
                 </el-col>
 
