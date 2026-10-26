@@ -12,10 +12,11 @@ const router = useRouter()
 const countM = ref(0)
 
 const loginForm = ref({
-    mail: '',
+    email: '',
     password: '',
     VerificationCode: '',
     LoginType: 'password',
+    userType: 'admin' // 用户类型，默认为管理员
 })
 
 let timetr = null

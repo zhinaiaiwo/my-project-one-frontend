@@ -8,10 +8,11 @@ const router = useRouter()
 
 
 const registerForm = ref({
-    mail: '',
+    email: '',
     VerificationCode: '',
     username: '',
     password: '',
+    userType: 'user'  // 用户类型，默认为普通用户
 })
 
 const countM = ref(0)

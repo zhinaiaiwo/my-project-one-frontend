@@ -9,11 +9,12 @@ const router = useRouter()
 
 
 const registerForm = ref({
-    mail: '',
+    email: '',
     VerificationCode: '',  // 验证码
     username: '',
     password: '',
     InvitationCode: '',  // 邀请码
+    userType: 'admin'  // 用户类型，默认为管理员
 })
 
 const countM = ref(0)
