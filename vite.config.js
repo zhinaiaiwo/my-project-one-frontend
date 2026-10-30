@@ -25,12 +25,15 @@ export default defineConfig({
     port: 3000,
     proxy: {
       '/api': {
-        target: 'http://192.168.2.103:8080',
+        // target: 'http://192.168.2.103:8080',
+        target: 'http://localhost:8080',
         rewrite: (path) => path.replace(/^\/api/, ''),
         changeOrigin: true
       },
       '/uploads': {
-        target: 'http://192.168.2.103:8080',
+        // target: 'http://192.168.2.103:8080',
+        target: 'http://localhost:8080',
+        // rewrite: (path) => path.replace(/^\/uploads/, ''),
         changeOrigin: true
       }
     }

@@ -1,4 +1,6 @@
 import request from './request.js'
 import qs from 'qs'
 
-export const UserLogin = (LoginFrom) => request.post("/account/login", qs.stringify(LoginFrom), { headers: { "Content-Type": "application/x-www-from-urlencoded" } })
+export const UserLogin = (LoginFrom) => request.post("/user/login", LoginFrom)
+export const userRegister = (registerForm) => request.put("/user/register", registerForm)
+export const getCodeBack = (email) => request.get(`/code/GetLoginCode?email=${email}`)

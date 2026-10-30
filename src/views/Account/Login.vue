@@ -5,19 +5,34 @@ import { ref, onBeforeUnmount } from 'vue';
 import { Key, Lock, Message } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
+import { UserLogin, getCodeBack } from '@/request-API/Account.js'
+import { useInfoStores } from '@/stores/UserInfoStores.js'
 
 const router = useRouter()
+const infoStore = useInfoStores()
 
 // 验证码倒计时
 const countM = ref(0)
 
+const LoginFormRef = ref(null)
 const loginForm = ref({
     email: '',
     password: '',
-    VerificationCode: '',
-    LoginType: 'password',
+    verificationCode: '',
+    loginType: 'password',
     userType: 'user' // 用户类型，默认为普通用户
 })
+
+
+const rules = {
+
+    email: [
+        { required: true, message: "邮箱不能为空", trigger: 'blur' },
+        { type: 'email', message: "请输入正确的邮箱", trigger: 'blur' },
+    ]
+
+}
+
 
 let timetr = null
 const timeSelectProps = () => {
@@ -36,19 +51,55 @@ onBeforeUnmount(() => {
 })
 
 
-const getCode = () => {
+const getCode = async () => {
     // 获取验证码，并提示
     console.log('获取验证码')
+    try {
+        await LoginFormRef.value.validate()
+    } catch (error) {
+        // 校验失败：Element Plus 已经自动在输入框下面飘红字了，这里不用弹窗
+        return // 直接结束函数，不发请求
+    }
     // 调用方法更改倒计时
     timeSelectProps()
+    let re = await getCodeBack(loginForm.value.email)
+    ElMessage.success(re.data.message)
+    
 }
 
 
 const Login = async () => {
-    console.log("loginForm = ", loginForm.value)
-    const rs = await UserLogin(loginForm.value)
-    console.log("userLogin = ", rs.value)
+    // 1. 单独校验（如果校验失败，这里会直接中断，不会往下走）
+    try {
+        await LoginFormRef.value.validate()
+    } catch (error) {
+        // 校验失败：Element Plus 已经自动在输入框下面飘红字了，这里不用弹窗
+        console.warn('表单校验未通过', error)
+        return // 直接结束函数，不发请求
+    }
+
+    // 2. 校验通过，单独请求接口
+    try {
+        console.log("登录请求参数：", loginForm.value)
+        const rs = await UserLogin(loginForm.value)
+        console.log("userLogin = ", rs)
+
+        // 建议加上成功的逻辑，比如：
+        ElMessage.success('登录成功')
+        infoStore.setInfo(rs.data) // 将用户信息存入 Pinia
+        // 登录成功后跳转到首页
+        // router.push('/')
+        router.replace("/")
+
+    } catch (error) {
+        // 接口请求失败：这里必须弹窗提示用户，比如账号密码错误、网络超时
+        console.error("登录请求失败:", error)
+        // ElMessage.error(error?.response?.data?.message || '登录失败，请重试')
+    } finally {
+        console.log("登录请求完成")
+    }
 }
+
 
 const registerPush = () => {
     console.log("转跳注册")
@@ -65,28 +116,28 @@ const registerPush = () => {
             <h2 class="title">智能健康管理分析系统</h2>
             <p class="card-name">用户登录</p>
 
-            <el-form :model="loginForm" >
-                <el-form-item prop="mail">
-                    <el-input v-model="loginForm.mail" placeholder="邮箱" :prefix-icon="Message" />
+            <el-form :model="loginForm" :rules="rules" ref="LoginFormRef">
+                <el-form-item prop="email">
+                    <el-input v-model="loginForm.email" placeholder="邮箱" :prefix-icon="Message" />
                 </el-form-item>
 
                 <el-form-item label="登陆方式:" label-position="right">
-                    <el-radio-group v-model="loginForm.LoginType" aria-label="label position">
+                    <el-radio-group v-model="loginForm.loginType" aria-label="label position">
                         <el-radio-button value="password"
-                            @click="loginForm.VerificationCode = ''">密码登录</el-radio-button>
-                        <el-radio-button value="VerificationCode"
+                            @click="loginForm.verificationCode = ''">密码登录</el-radio-button>
+                        <el-radio-button value="verificationCode"
                             @click="loginForm.password = ''">验证码登录</el-radio-button>
                     </el-radio-group>
                 </el-form-item>
 
-                <el-form-item v-if="loginForm.LoginType === 'password'" prop="password">
+                <el-form-item v-if="loginForm.loginType === 'password'" prop="password">
                     <el-input type="password" v-model="loginForm.password" placeholder="密码" :prefix-icon="Lock"
-                        @keyup.enter="Login"  show-password />
+                        @keyup.enter="Login" show-password />
                 </el-form-item>
 
-                <el-form-item v-else prop="VerificationCode">
+                <el-form-item v-else prop="verificationCode">
                     <div class="code-col">
-                        <el-input v-model="loginForm.VerificationCode" placeholder="验证码" :prefix-icon="Key"
+                        <el-input v-model="loginForm.verificationCode" placeholder="验证码" :prefix-icon="Key"
                             @keyup.enter="Login" />
                         <el-button :disabled="countM > 0" @click="getCode"> {{ countM > 0 ? `${countM} s` : '获取验证码' }}
                         </el-button>

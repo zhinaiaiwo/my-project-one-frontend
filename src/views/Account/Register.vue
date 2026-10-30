@@ -3,6 +3,8 @@
 <script setup>
 import { ref, onBeforeUnmount } from 'vue';
 import { useRouter } from 'vue-router';
+import { userRegister } from '@/request-API/Account.js'
+import { ElMessage } from 'element-plus'
 
 const router = useRouter()
 
@@ -12,7 +14,7 @@ const registerForm = ref({
     VerificationCode: '',
     username: '',
     password: '',
-    userType: 'user'  // 用户类型，默认为普通用户
+    userType: 'USER'  // 用户类型，默认为普通用户
 })
 
 const countM = ref(0)
@@ -56,12 +58,14 @@ const UseRegister = async () => {
         isSubmitting.value = true // 开启按钮 loading，防止重复点击
         console.log("校验通过，准备提交的数据：", registerForm.value)
 
+
         // 4. 在这里写你的 Axios 请求发送给后端
         // await axios.post('/api/register', registerForm)
+        let resp = await userRegister(registerForm.value)
 
         // 5. 成功后提示并跳转（假设你引入了 ElMessage）
-        // ElMessage.success('注册成功')
-        // router.push('/login') 
+        ElMessage.success('注册成功')
+        router.push('/login') 
 
     } catch (error) {
         // 6. 如果用户填错了，或者没填全，会进入 catch
@@ -96,7 +100,7 @@ const rules = {
         { required: true, message: "姓名不能为空", trigger: 'blur' },
     ],
 
-    mail: [
+    email: [
         { required: true, message: "邮箱不能为空", trigger: 'blur' },
         { type: 'email', message: "请输入正确的邮箱", trigger: 'blur' },
     ],
@@ -130,8 +134,8 @@ const rules = {
                     <el-input v-model="registerForm.username" placeholder="请输入姓名" />
                 </el-form-item>
 
-                <el-form-item label="邮箱：" prop="mail">
-                    <el-input v-model="registerForm.mail" placeholder="请输入邮箱" />
+                <el-form-item label="邮箱：" prop="email">
+                    <el-input v-model="registerForm.email" placeholder="请输入邮箱" />
                 </el-form-item>
 
                 <el-form-item label="验证码：" prop="VerificationCode">
