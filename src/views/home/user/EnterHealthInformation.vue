@@ -5,12 +5,13 @@ import dayjs from 'dayjs'
 import { reactive, ref, onMounted, nextTick, watch } from 'vue'
 import { ElMessage, ElMessageBox, ElButton } from 'element-plus'
 import { useInfoStores } from '@/stores/UserInfoStores'
+import { submitHealthInformation, EnterHealthDatalist } from '@/request-API/EnterHealth.js'
 
 const useInfo = useInfoStores()
 
 const HealthInformation = ref({
     // id   (被录入人的id)
-    id: 1,
+    userId: 1,
     // 姓名
     username: '自己',
     // 身高     (m)
@@ -42,9 +43,11 @@ const HealthInformation = ref({
     // 是否空腹测量
     isFasting: true,
 
+    updateBy: useInfo.useInfo.id,
+
 
     // 来源  (系统自动补充)
-    Source: '',
+    recorderId: useInfo.useInfo.id,
     // 备注
     Remark: '',
     // 记录时间, 自动生成, 后端生成
@@ -74,6 +77,7 @@ const sleepMap = [
 const formRef = ref(null)
 
 const onSubmit = async () => {
+    // 提交表单部分
     console.log('submit!')
     // let tim = new Date(HealthInformation.value.RecordTime)
     // let formattime = tim.toLocaleString('zh-cn', {
@@ -81,7 +85,7 @@ const onSubmit = async () => {
     //     timeZone: 'Asia/Shanghai'
     // })
 
-    HealthInformation.value.Source = useInfo.useInfo.id;
+    HealthInformation.value.recorderId = useInfo.useInfo.id;
     // let formattime = dayjs(HealthInformation.value.RecordTime).format('YYYY-MM-DD HH:mm:ss')
 
     if (!formRef.value) {
@@ -93,8 +97,10 @@ const onSubmit = async () => {
         await formRef.value.validate()
         // 校验通过
         console.log('提交成功', HealthInformation.value)
-        ElMessage.success('提交成功')
+
         // 调用 API...
+        let re = await submitHealthInformation(HealthInformation.value)
+        ElMessage.success(re?.data?.message || '提交成功')
 
         return
     } catch (error) {
@@ -110,57 +116,22 @@ const resetForm = () => {
     formRef.value?.resetFields()
 }
 
+const tableData = ref([])
 
-const tableData = [
-    // 查询出来上面被输入人的姓名的录入信息
-    {
-        HealthInformationId: 1,
-        // 姓名
-        username: '自己',
-        // 身高     (m)
-        Height: 1.83,
-        // 体重     (kg)
-        Weight: 72,
-        // 舒张压   (高压   mmHg)
-        DiastolicPressure: 75,
-        // 收缩压   （低压  mmHg）
-        SystolicBloodPressure: 56,
-        // 血糖     (mmol/L)
-        BloodSugar: 30,
-        // 心率     (次/分)
-        HeartRate: 85,
-        // 血样饱和度 (%)
-        BloodOxygen: 60,
-        // Bmi  BMI=体重(kg)÷身高(m)2  (kg/m2)
-        BMI: 21.3,
-        // 睡眠时长     (h)
-        sleepTime: 9,
-        // 睡眠质量     (单选，优、良、差)
-        sleepQuality: 'Good',
+const getTableData = async () => {
+    console.log("获取表格健康数据")
 
-        // 状态快照（点选，比打字快）
-        // 症状：['头晕', '心悸']
-        symptoms: ['None'],
-        // 是否服药（布尔）
-        isMedicationTaken: true,
-        // 是否空腹测量
-        isFasting: true,
+    try{
+    let re = await EnterHealthDatalist(HealthInformation.value.userId)
+    tableData.value = re.data
+    }catch(err){
+        console.error('请求发生严重错误:', err)
+        ElMessage.error('获取表格健康数据失败，请检查网络或控制台')
+    }
+                     
+}
 
-
-        // 来源  (系统自动补充)
-        Source: 1,
-        // 备注
-        Remark: '这是备注',
-        // 记录时间, 自动生成
-        RecordTime: new Date().toISOString(),
-        // 最后修改时间
-        updateTime: new Date().toISOString(),
-        // 最后更新用户
-        updateUser: 1
-    },
-]
-
-const handleUpdate = (id) => {
+const handleUpdate = async (id) => {
     // 更新健康信息
     console.log(id)
 }
@@ -174,7 +145,7 @@ const handleDelete = (id) => {
 // const handleUserChange = (id) => {
 //     const user = family.value.find(u => u.id === id)
 //     if (user) {
-//         HealthInformation.value.id = user.id
+//         HealthInformation.value.userId = user.id
 //         HealthInformation.value.username = user.username
 //     }
 // }
@@ -298,11 +269,12 @@ const loadAll = () => {
     // ]
 }
 
-const handleSelect = (item) => {
+const handleSelect = async (item) => {
     // let temp = item.value.link
 
-    HealthInformation.value.id = item.link
+    HealthInformation.value.userId = item.link
     HealthInformation.value.username = family.value.find(u => u.id === item.link).username
+    await getTableData()
     console.log(HealthInformation.value)
     // console.log(temp.value)
     console.log(item)
@@ -325,7 +297,8 @@ const Calculate = () => {
     }
 
     if (typeof HealthInformation.value.Weight === 'number' && typeof HealthInformation.value.Height === 'number') {
-        HealthInformation.value.BMI = Number((HealthInformation.value.Weight / (HealthInformation.value.Height * HealthInformation.value.Height)).toFixed(2))
+        console.log('计算 BMI')
+        HealthInformation.value.BMI = Number((HealthInformation.value.Weight / ((HealthInformation.value.Height / 100) * (HealthInformation.value.Height / 100))).toFixed(2))
         return
 
     }
@@ -370,7 +343,7 @@ const family = ref([
 
 const familyLength = () => {
     if (family.value.length === 1) {
-        HealthInformation.value.id = family.value[0].id
+        HealthInformation.value.userId = family.value[0].id
         console.log(HealthInformation.value)
         return
     }
@@ -395,7 +368,7 @@ familyLength()
             <el-row>
                 <el-col :span="12">
                     <el-form-item label="身高：" prop="Height">
-                        <el-input v-model.number="HealthInformation.Height" placeholder="输入身高(单位：m)" />
+                        <el-input v-model.number="HealthInformation.Height" placeholder="输入身高(单位：cm)" />
                     </el-form-item>
                 </el-col>
                 <el-col :span="12">
@@ -529,7 +502,8 @@ familyLength()
                     <el-table-column prop="updateTime" label="最后修改时间" min-width="150" show-overflow-tooltip />
                     <el-table-column label="更新数据" min-width="180">
                         <template #default="scope">
-                            <el-button type="primary" @click="handleUpdate(scope.row.HealthInformationId)">修改</el-button>
+                            <el-button type="primary"
+                                @click="handleUpdate(scope.row.HealthInformationId)">修改</el-button>
                             <el-button type="danger" @click="handleDelete(scope.row.HealthInformationId)">删除</el-button>
                         </template>
                     </el-table-column>
