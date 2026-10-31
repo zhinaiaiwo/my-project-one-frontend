@@ -3,7 +3,7 @@
 <script setup>
 import { ref, onBeforeUnmount } from 'vue';
 import { useRouter } from 'vue-router';
-import { userRegister } from '@/request-API/Account.js'
+import { userRegister, getCdoeRegister } from '@/request-API/Account.js'
 import { ElMessage } from 'element-plus'
 
 const router = useRouter()
@@ -35,11 +35,25 @@ onBeforeUnmount(() => {
 })
 
 
-const getCode = () => {
+const getCode = async () => {
     // 获取验证码，并提示
     console.log('获取验证码')
     // 调用方法更改倒计时
     timeSelectProps()
+
+
+    try {
+        let re = await getCdoeRegister(registerForm.value.email)
+        console.log('后端返回的 re 是:', re)
+
+        // 如果 re 是 undefined，这里会直接跳过赋值
+        let msg = re?.data?.data || re?.data || '验证码发送成功'
+        ElMessage.success(msg)
+
+    } catch (error) {
+        console.error('请求发生严重错误:', error)
+        // ElMessage.error('获取验证码失败，请检查网络或控制台')
+    }
 }
 
 const UseRegister = async () => {
@@ -65,7 +79,7 @@ const UseRegister = async () => {
 
         // 5. 成功后提示并跳转（假设你引入了 ElMessage）
         ElMessage.success('注册成功')
-        router.push('/login') 
+        router.push('/login')
 
     } catch (error) {
         // 6. 如果用户填错了，或者没填全，会进入 catch

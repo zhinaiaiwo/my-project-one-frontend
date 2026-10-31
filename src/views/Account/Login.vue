@@ -62,9 +62,19 @@ const getCode = async () => {
     }
     // 调用方法更改倒计时
     timeSelectProps()
-    let re = await getCodeBack(loginForm.value.email)
-    ElMessage.success(re.data.message)
-    
+
+    try {
+        let re = await getCodeBack(loginForm.value.email)
+        console.log('后端返回的 re 是:', re)
+
+        // 如果 re 是 undefined，这里会直接跳过赋值
+        let msg = re?.data?.data || re?.data || '验证码发送成功'
+        ElMessage.success(msg)
+
+    } catch (error) {
+        console.error('请求发生严重错误:', error)
+        ElMessage.error('获取验证码失败，请检查网络或控制台')
+    }
 }
 
 
@@ -94,7 +104,7 @@ const Login = async () => {
     } catch (error) {
         // 接口请求失败：这里必须弹窗提示用户，比如账号密码错误、网络超时
         console.error("登录请求失败:", error)
-        // ElMessage.error(error?.response?.data?.message || '登录失败，请重试')
+        ElMessage.error(error?.response?.data?.message || '登录失败，请重试')
     } finally {
         console.log("登录请求完成")
     }
