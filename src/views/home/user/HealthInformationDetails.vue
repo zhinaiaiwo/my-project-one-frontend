@@ -4,13 +4,18 @@
 
 import { ref, onMounted, shallowRef } from 'vue'
 import { use } from 'echarts/core'
+import { ElMessage } from 'element-plus'
+import { useInfoStores } from '@/stores/UserInfoStores.js'
 import { CanvasRenderer } from 'echarts/renderers'
 import { LineChart, BarChart } from 'echarts/charts'
 import { GridComponent, TooltipComponent, LegendComponent, TitleComponent } from 'echarts/components'
 import VChart from 'vue-echarts'
+import { getHealthDataMonth } from '@/request-API/EnterHealth.js'
 
 use([CanvasRenderer, LineChart, BarChart, GridComponent, TooltipComponent, LegendComponent, TitleComponent])
 // use([CanvasRenderer, LineChart, BarChart])
+
+const useInfo = useInfoStores()
 
 const WeightValue = shallowRef({})                       // 体重图
 const BloodPressureValue = shallowRef({})                // 血压图
@@ -60,25 +65,45 @@ const BuildPicture = (title, xData, series) => ({
 
 
 // 模拟真实健康监测数据（一周）
-const getMockData = () => {
-    return [
-        { recordData: '10-01', Weight: 72.5, DiastolicPressure: 82, SystolicBloodPressure: 125, BloodSugar: 5.6, sleepTime: 7.2 },
-        { recordData: '10-02', Weight: 72.1, DiastolicPressure: 80, SystolicBloodPressure: 122, BloodSugar: 5.4, sleepTime: 8.0 },
-        { recordData: '10-03', Weight: 71.8, DiastolicPressure: 78, SystolicBloodPressure: 118, BloodSugar: 5.8, sleepTime: 6.5 },
-        { recordData: '10-04', Weight: 72.0, DiastolicPressure: 85, SystolicBloodPressure: 130, BloodSugar: 6.1, sleepTime: 7.0 },
-        { recordData: '10-05', Weight: 71.5, DiastolicPressure: 79, SystolicBloodPressure: 120, BloodSugar: 5.2, sleepTime: 7.8 },
-        { recordData: '10-06', Weight: 71.2, DiastolicPressure: 81, SystolicBloodPressure: 124, BloodSugar: 5.5, sleepTime: 8.2 },
-        { recordData: '10-07', Weight: 70.8, DiastolicPressure: 77, SystolicBloodPressure: 115, BloodSugar: 5.3, sleepTime: 7.5 },
-    ]
+const getMockData = async (userId) => {
+    // return [
+    //     { recordData: '10-01', Weight: 72.5, DiastolicPressure: 82, SystolicBloodPressure: 125, BloodSugar: 5.6, sleepTime: 7.2 },
+    //     { recordData: '10-02', Weight: 72.1, DiastolicPressure: 80, SystolicBloodPressure: 122, BloodSugar: 5.4, sleepTime: 8.0 },
+    //     { recordData: '10-03', Weight: 71.8, DiastolicPressure: 78, SystolicBloodPressure: 118, BloodSugar: 5.8, sleepTime: 6.5 },
+    //     { recordData: '10-04', Weight: 72.0, DiastolicPressure: 85, SystolicBloodPressure: 130, BloodSugar: 6.1, sleepTime: 7.0 },
+    //     { recordData: '10-05', Weight: 71.5, DiastolicPressure: 79, SystolicBloodPressure: 120, BloodSugar: 5.2, sleepTime: 7.8 },
+    //     { recordData: '10-06', Weight: 71.2, DiastolicPressure: 81, SystolicBloodPressure: 124, BloodSugar: 5.5, sleepTime: 8.2 },
+    //     { recordData: '10-07', Weight: 70.8, DiastolicPressure: 77, SystolicBloodPressure: 115, BloodSugar: 5.3, sleepTime: 7.5 },
+    // ]
+    console.log('userId = ', userId)
+
+    // 模拟真实健康监测数据（一个月）
+    try{
+        console.log('开始获取健康监测数据')
+        let re = await getHealthDataMonth(userId)
+        console.log('数据获取如下')
+        console.log('后端返回的健康监测数据 re = ', re)
+        return re
+    }catch(e) {
+        ElMessage.error('获取健康监测数据失败，请稍后重试')
+        return []
+    }
 }
 
 
 
-const local = () => {
+const local = async () => {
     // 查询展示信息 InformationPicture => 去后端数据库查
     // const InformationPicture = await getInformationPicture(U.id)
 
-    const InformationPicture = { data: getMockData() }
+    // todo 现在是只有自己的信息，后续需要更改
+    const InformationPicture = { data: await getMockData(useInfo.useInfo.id) }
+
+    console.log('后端返回的健康监测数据 InformationPicture = ', InformationPicture.data)
+
+    if (!InformationPicture){
+        return ElMessage.error('获取健康监测数据失败，请稍后重试')
+    }
 
     const data = InformationPicture.data || []
     // const data = []

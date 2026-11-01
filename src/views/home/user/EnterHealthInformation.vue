@@ -11,7 +11,7 @@ const useInfo = useInfoStores()
 
 const HealthInformation = ref({
     // id   (被录入人的id)
-    userId: 1,
+    userId: useInfo.useInfo.id,
     // 姓名
     username: '自己',
     // 身高     (m)
@@ -101,6 +101,8 @@ const onSubmit = async () => {
         // 调用 API...
         let re = await submitHealthInformation(HealthInformation.value)
         ElMessage.success(re?.data?.message || '提交成功')
+        resetForm()
+        getTableData()
 
         return
     } catch (error) {
@@ -123,7 +125,10 @@ const getTableData = async () => {
 
     try{
     let re = await EnterHealthDatalist(HealthInformation.value.userId)
-    tableData.value = re.data
+    tableData.value = re
+    console.log("表格数据", tableData.value)
+    console.log("表格数据", re)
+    console.log('re.data =', re?.data)
     }catch(err){
         console.error('请求发生严重错误:', err)
         ElMessage.error('获取表格健康数据失败，请检查网络或控制台')
@@ -131,11 +136,13 @@ const getTableData = async () => {
                      
 }
 
+// TODO 更新已经录入信息， 先还没实现，后续需添加
 const handleUpdate = async (id) => {
     // 更新健康信息
     console.log(id)
 }
 
+// TODO 删除已经录入信息， 先还没实现，后续需添加
 const handleDelete = (id) => {
     // 删除健康信息
     // 进行弹窗确认
@@ -179,37 +186,37 @@ const rules = {
         { validator: useNamespace, trigger: ['blur', 'change'] }
     ],
 
-    Height: [
+    height: [
         { required: true, message: '请输入身高', trigger: 'blur' },
         { type: 'number', message: '请输入身高：(数字)', trigger: 'blur' }
     ],
 
-    Weight: [
+    weight: [
         { required: true, message: '请输入体重', trigger: 'blur' },
         { type: 'number', message: '请输入体重：(数字)', trigger: 'blur' }
     ],
 
-    DiastolicPressure: [
+    diastolicPressure: [
         { required: true, message: '请输入血压的舒张压', trigger: 'blur' },
         { type: 'number', message: '请输入血压的舒张压：(数字)', trigger: 'blur' }
     ],
 
-    SystolicBloodPressure: [
+    systolicBloodPressure: [
         { required: true, message: '请输入血压的收缩压', trigger: 'blur' },
         { type: 'number', message: '请输入血压的收缩压：(数字)', trigger: 'blur' }
     ],
 
-    BloodSugar: [
+    bloodSugar: [
         { required: true, message: '请输入血糖', trigger: 'blur' },
         { type: 'number', message: '请输入血糖：(数字)', trigger: 'blur' }
     ],
 
-    HeartRate: [
+    heartRate: [
         { required: true, message: '请输入心率', trigger: 'blur' },
         { type: 'number', message: '请输入心率：(数字)', trigger: 'blur' }
     ],
 
-    BloodOxygen: [
+    bloodOxygen: [
         { required: true, message: '请输入血氧饱和度', trigger: 'blur' },
         { type: 'number', message: '请输入血氧饱和度：(数字)', trigger: 'blur' }
     ],
@@ -239,7 +246,7 @@ const rules = {
         // { validator: sleepQualityspace, trigger: 'change' }
     ],
 
-    BMI: [
+    bmi: [
         { required: true, message: '请点击计算', trigger: 'change' },
     ]
 }
@@ -281,7 +288,9 @@ const handleSelect = async (item) => {
 }
 
 onMounted(() => {
+    HealthInformation.value.userId = useInfo.useInfo.id
     restaurants.value = loadAll()
+    getTableData()
 })
 
 const Calculate = () => {
@@ -474,37 +483,38 @@ familyLength()
         </el-form>
 
 
+        <!-- TODO 现在有些字段还是显示的后端传回的数据，后续需要修改一下 -->
         <div class="tableDataStyle" v-if="family.some(u => u.username === HealthInformation.username)">
             <el-divider class="divider" />
 
             <span>{{ HealthInformation.username }} 以往健康数据录入如下：</span>
 
-            <div clsaa="table">
+            <div class="table">
                 <el-table :data="tableData" class="table-style" border stripe>
 
-                    <el-table-column prop="Height" label="身高 (m)" min-width="90" />
-                    <el-table-column prop="Weight" label="体重 (kg)" min-width="90" />
-                    <el-table-column prop="DiastolicPressure" label="舒张压 (mmgh)" min-width="120" />
-                    <el-table-column prop="SystolicBloodPressure" label="收缩压 (mmgh)" min-width="120" />
-                    <el-table-column prop="BloodSugar" label="血糖 (mmol/L)" min-width="120" />
-                    <el-table-column prop="HeartRate" label="心率 (次/分)" min-width="100" />
-                    <el-table-column prop="BloodOxygen" label="血氧饱和度 (%)" min-width="120" />
-                    <el-table-column prop="BMI" label="BMI" min-width="70" />
+                    <el-table-column prop="height" label="身高 (m)" min-width="90" />
+                    <el-table-column prop="weight" label="体重 (kg)" min-width="90" />
+                    <el-table-column prop="diastolicPressure" label="舒张压 (mmgh)" min-width="120" />
+                    <el-table-column prop="systolicBloodPressure" label="收缩压 (mmgh)" min-width="120" />
+                    <el-table-column prop="bloodSugar" label="血糖 (mmol/L)" min-width="120" />
+                    <el-table-column prop="heartRate" label="心率 (次/分)" min-width="100" />
+                    <el-table-column prop="bloodOxygen" label="血氧饱和度 (%)" min-width="120" />
+                    <el-table-column prop="bmi" label="BMI" min-width="70" />
                     <el-table-column prop="sleepTime" label="睡眠时长 (h)" min-width="110" />
                     <el-table-column prop="sleepQuality" label="睡眠质量" min-width="90" />
                     <el-table-column prop="symptoms" label="症状" min-width="100" show-overflow-tooltip />
                     <el-table-column prop="isMedicationTaken" label="是否服药" min-width="100" />
                     <el-table-column prop="isFasting" label="是否空腹测量" min-width="110" />
-                    <el-table-column prop="Remark" label="备注" min-width="120" show-overflow-tooltip />
-                    <el-table-column prop="Source" label="来源" min-width="80" />
-                    <el-table-column prop="RecordTime" label="记录时间" min-width="150" show-overflow-tooltip />
+                    <el-table-column prop="remark" label="备注" min-width="120" show-overflow-tooltip />
+                    <el-table-column prop="source" label="来源" min-width="80" />
+                    <el-table-column prop="recordTime" label="记录时间" min-width="150" show-overflow-tooltip />
                     <el-table-column prop="updateUser" label="最后更新用户" min-width="120" />
                     <el-table-column prop="updateTime" label="最后修改时间" min-width="150" show-overflow-tooltip />
                     <el-table-column label="更新数据" min-width="180">
                         <template #default="scope">
                             <el-button type="primary"
-                                @click="handleUpdate(scope.row.HealthInformationId)">修改</el-button>
-                            <el-button type="danger" @click="handleDelete(scope.row.HealthInformationId)">删除</el-button>
+                                @click="handleUpdate(scope.row.healthInformationId)">修改</el-button>
+                            <el-button type="danger" @click="handleDelete(scope.row.healthInformationId)">删除</el-button>
                         </template>
                     </el-table-column>
                 </el-table>

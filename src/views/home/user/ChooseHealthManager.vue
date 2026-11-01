@@ -1,14 +1,17 @@
 <!-- 选择健康管理员 -->
 
 <script setup>
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
+import { getAdminList, getAdminListByName } from '@/request-API/Account.js';
+import { commitAdminId, getAdminAndStatus } from '@/request-API/admin-bind.js'
+import { ElMessage } from 'element-plus'
 
 import temp from '@/assets/temp.jpg'
 
 const userInfo = ref({
     username: '张三',
     id: 1,
-    Avatar: temp
+    avatar: temp
 })
 
 const user = ref({
@@ -20,32 +23,45 @@ const user = ref({
 const AdminName = ref()
 
 const admin = ref({
-    id: 1,
-    name: '管理1',
-    Avatar: temp,
-    phone: '12345678901',
-    mail: '123456789@qq.com',
-    review: 1
+    id: null,
+    name: '',
+    avatar: '',
+    phone: '',
+    mail: '',
+    review: null
 })
 
-const admins = ref([
-    { id: 1, name: '管理1', Avatar: temp, phone: '12345678901' },
-    { id: 2, name: '管理2', Avatar: temp, phone: '12345678901' },
-    { id: 3, name: '管理3', Avatar: temp, phone: '12345678901' },
-    { id: 4, name: '管理4', Avatar: temp, phone: '12345678901' },
-    { id: 5, name: '管理5', Avatar: temp, phone: '12345678901' },
-    { id: 6, name: '管理6', Avatar: temp, phone: '12345678901' },
-    { id: 7, name: '管理7', Avatar: temp, phone: '12345678901' },
-    { id: 8, name: '管理8', Avatar: temp, phone: '12345678901' },
-    { id: 9, name: '管理9', Avatar: temp, phone: '12345678901' },
-    { id: 10, name: '管理10', Avatar: temp, phone: '12345678901' },
-    { id: 11, name: '管理11', Avatar: temp, phone: '12345678901' },
-    { id: 12, name: '管理12', Avatar: temp, phone: '12345678901' },
-    { id: 13, name: '管理13', Avatar: temp, phone: '12345678901' },
-    { id: 14, name: '管理14', Avatar: temp, phone: '12345678901' },
-    { id: 15, name: '管理15', Avatar: temp, phone: '12345678901' },
-    { id: 16, name: '管理16', Avatar: temp, phone: '12345678901' },
-])
+// todo 提交管理员选择和获取管理员信息、状态两个接口其中一个有问题
+// Content-Type 'application/x-www-form-urlencoded;charset=UTF-8' is not supported
+
+const getAdmin = async () => {
+
+    try {
+        // 从后端获取管理员和状态
+        console.log("获取管理员和状态")
+        let re = await getAdminAndStatus(userInfo.value.id)
+        console.log("获取管理员和状态成功，re = ", re)
+        admin.value = re
+    } catch (e) {
+        console.log("获取管理员和状态失败，请重试")
+    }
+}
+
+
+const admins = ref([])
+
+const getAdmins = async () => {
+
+    try {
+        // 从后端获取管理员列表
+        console.log("获取管理员列表")
+        let re = await getAdminList()
+        console.log("获取管理员列表成功，re = ", re)
+        admins.value = re
+    } catch (e) {
+        console.log("获取管理员列表失败，请重试")
+    }
+}
 
 const msg = ref([
     { id: 1, title: "8月建议", receivedTime: new Date().toISOString(), status: 0 }
@@ -77,15 +93,37 @@ const pageUpF = () => {
     user.value.admin = null
 }
 
-const search = () => {
+const search = async () => {
     // 查询输入的管理员用户 （AdminName）
     console.log(AdminName.value)
+
+    try {
+        // 后端根据 AdminName 查询管理员列表
+        let re = await getAdminListByName(AdminName.value)
+
+        console.log('后端返回的管理员列表 re = ', re)
+        admins.value = re
+
+    } catch (e) {
+        ElMessage.error('查询管理员失败，请稍后重试')
+    }
+
 }
 
-const Admincommint = (adminId) => {
+const Admincommint = async (adminId) => {
     // 提交选择管理员的 ID， （目前是提交 ID， 后续可能更改 ）
     console.log(adminId)
     dialogVisible.value = false
+
+    try {
+        // 后端提交选择的管理员 ID
+        let re = await commitAdminId(adminId, userInfo.value.id)
+
+        console.log('后端返回的选择管理员结果 re = ', re)
+        ElMessage.success('提交选择管理员成功')
+    } catch (e) {
+        ElMessage.error('提交选择管理员失败，请稍后重试')
+    }
 
     // 测试， 后续这个会改为重新查询一次 user
     user.value.admin = 1
@@ -100,6 +138,11 @@ const repeat = (id) => {
     // 重新提交一次申请
     console.log(id)
 }
+
+onMounted(() => {
+    getAdmins()
+    getAdmin()
+})
 
 </script>
 
@@ -118,7 +161,7 @@ const repeat = (id) => {
                 <h2 style="margin: 20px;" v-else>不通过，请重新选这或申请</h2>
                 <el-descriptions direction="vertical" border style="margin-top: 20px">
                     <el-descriptions-item :rowspan="3" :width="140" label="照片" align="center">
-                        <el-image style="width: 100px; height: 100px" :src=admin.Avatar />
+                        <el-image style="width: 100px; height: 100px" :src=admin.avatar />
                     </el-descriptions-item>
                     <el-descriptions-item label="姓名">{{ admin.name }}</el-descriptions-item>
                     <el-descriptions-item label="手机">{{ admin.phone }}</el-descriptions-item>
@@ -193,7 +236,7 @@ const repeat = (id) => {
 
                         <!-- img 框 -->
                         <div class="img-box">
-                            <img :src="admin.Avatar" alt="avatar" style="width: 120px; height: 160px;">
+                            <img :src="admin.avatar" alt="avatar" style="width: 120px; height: 160px;">
                         </div>
 
                         <!-- name -->
@@ -208,7 +251,7 @@ const repeat = (id) => {
             <!-- 弹窗部分 -->
             <el-dialog v-model="dialogVisible" title="管理员详情" width="300px" center>
                 <div v-if="selectedAdmin" style="text-align: center;">
-                    <img :src="selectedAdmin.Avatar"
+                    <img :src="selectedAdmin.avatar"
                         style="width: 150px; height: 150px; object-fit: cover; margin-bottom: 15px;" />
                     <p style="font-size: 16px; font-weight: bold;">姓名：{{ selectedAdmin.name }}</p>
                     <p style="font-size: 16px; font-weight: bold;">电话：{{ selectedAdmin.phone }}</p>
@@ -230,7 +273,7 @@ const repeat = (id) => {
 <style scoped>
 .MainPage {
     width: 100%;
-    height: 100%;
+    /* height: 100%; */
     display: flex;
     flex-direction: column;
     align-items: center;
