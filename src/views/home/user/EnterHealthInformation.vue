@@ -11,7 +11,7 @@ const useInfo = useInfoStores()
 
 const HealthInformation = ref({
     // id   (被录入人的id)
-    userId: useInfo.useInfo.id,
+    userId: null,
     // 姓名
     username: '自己',
     // 身高     (m)
@@ -43,11 +43,11 @@ const HealthInformation = ref({
     // 是否空腹测量
     isFasting: true,
 
-    updateBy: useInfo.useInfo.id,
+    updateBy: null,
 
 
     // 来源  (系统自动补充)
-    recorderId: useInfo.useInfo.id,
+    recorderId: null,
     // 备注
     Remark: '',
     // 记录时间, 自动生成, 后端生成
@@ -287,10 +287,12 @@ const handleSelect = async (item) => {
     console.log(item)
 }
 
-onMounted(() => {
+onMounted(async () => {
     HealthInformation.value.userId = useInfo.useInfo.id
+    HealthInformation.value.recorderId = useInfo.useInfo.id
+    HealthInformation.value.updateBy = useInfo.useInfo.id
     restaurants.value = loadAll()
-    getTableData()
+    await getTableData()
 })
 
 const Calculate = () => {

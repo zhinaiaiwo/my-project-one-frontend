@@ -3,11 +3,15 @@
 <script setup>
 import { ref } from 'vue'
 import { ElButton, ElMessage, ElMessageBox } from 'element-plus'
+import { getFamilyUsersByUserId } from '@/request-API/familyRequest.js'
+import { useInfoStores } from '@/stores/UserInfoStores.js'
+
+const useInfo = useInfoStores()
 
 const user = ref({
     id: 1,
     name: '张三',
-    familyId: 1,
+    familyId: null,
     familyname: '勇敢牛牛',
     familytype: 2,
     familyUserlenth: 2
@@ -15,36 +19,25 @@ const user = ref({
 
 const family = ref(
     [
-        { id: 1, name: '张三', type: 0, JoinTime: new Date().toISOString(), Inviter: 1 },
-        { id: 2, name: '李四', type: 1, JoinTime: new Date().toISOString(), Inviter: 1 },
-        { id: 3, name: '王五', type: 1, JoinTime: new Date().toISOString(), Inviter: 1 },
-        { id: 4, name: '老六', type: 2, JoinTime: new Date().toISOString(), Inviter: 2 },
-        { id: 5, name: '孙七', type: 2, JoinTime: new Date().toISOString(), Inviter: 3 },
-        { id: 6, name: '李四', type: 1, JoinTime: new Date().toISOString(), Inviter: 1 },
-        { id: 7, name: '王五', type: 1, JoinTime: new Date().toISOString(), Inviter: 1 },
-        { id: 8, name: '老六', type: 2, JoinTime: new Date().toISOString(), Inviter: 2 },
-        { id: 9, name: '孙七', type: 2, JoinTime: new Date().toISOString(), Inviter: 3 },
-        { id: 10, name: '李四', type: 1, JoinTime: new Date().toISOString(), Inviter: 1 },
-        { id: 11, name: '王五', type: 1, JoinTime: new Date().toISOString(), Inviter: 1 },
-        { id: 12, name: '老六', type: 2, JoinTime: new Date().toISOString(), Inviter: 2 },
-        { id: 13, name: '孙七', type: 2, JoinTime: new Date().toISOString(), Inviter: 3 },
-        { id: 14, name: '李四', type: 1, JoinTime: new Date().toISOString(), Inviter: 1 },
-        { id: 15, name: '王五', type: 1, JoinTime: new Date().toISOString(), Inviter: 11 },
-        { id: 16, name: '老六', type: 2, JoinTime: new Date().toISOString(), Inviter: 3 },
-        { id: 17, name: '孙七', type: 2, JoinTime: new Date().toISOString(), Inviter: 3 },
-        { id: 18, name: '李四', type: 1, JoinTime: new Date().toISOString(), Inviter: 1 },
-        { id: 19, name: '王五', type: 1, JoinTime: new Date().toISOString(), Inviter: 1 },
-        { id: 20, name: '老六', type: 2, JoinTime: new Date().toISOString(), Inviter: 2 },
-        { id: 21, name: '孙七', type: 2, JoinTime: new Date().toISOString(), Inviter: 3 },
+        // { id: 1, name: '张三', type: 0, joinTime: new Date().toISOString(), inviter: 1 },
     ]
 )
-const typeMap = {
-    0: '创建人',
-    1: '监护人',
-    2: '被监护人'
+
+const getFamilyUsers = async () => {
+    // 获取家庭成员信息
+    // 这里模拟从后端获取数据
+    let re = await getFamilyUsersByUserId(useInfo.useInfo.id)
+    console.log('获取家庭成员信息', re)
+    family.value = re
 }
 
-const familUser = ref({
+const typeMap = {
+    "CREATOR": '创建人',
+    "GUARDIAN": '监护人',
+    "WARD": '被监护人'
+}
+
+const familyUser = ref({
     1: '张三',
     2: '李四',
     3: '王五',
@@ -177,10 +170,10 @@ const Remove = (u) => {
                 </el-table-column>
                 <el-table-column label="邀请人">
                     <template #default="{ row }">
-                        {{ familUser[row.Inviter] }}
+                        {{ familyUser[row.inviter] }}
                     </template>
                 </el-table-column>
-                <el-table-column prop="JoinTime" label="加入时间" />
+                <el-table-column prop="joinTime" label="加入时间" />
                 <el-table-column fixed="right" label="操作" align="center"
                     v-if="user.familytype === 0 || user.familytype === 1">
                     <template #default="{ row }">
