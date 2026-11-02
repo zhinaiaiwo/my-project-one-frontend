@@ -3,7 +3,8 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import { getAdminList, getAdminListByName } from '@/request-API/Account.js';
-import { commitAdminId, getAdminAndStatus } from '@/request-API/admin-bind.js'
+import { commitAdminId, getAdminAndStatus, cancelBindAdmin } from '@/request-API/admin-bind.js'
+import { getMsgList } from '@/request-API/healthMsgList.js'
 import { ElMessage } from 'element-plus'
 
 import temp from '@/assets/temp.jpg'
@@ -20,6 +21,16 @@ const user = ref({
     admin: null,
 })
 
+// const gerUserAdmin = async () => {
+//     try{
+//         let re = await getUserBindAdmin(userInfo.value.id)
+//         user.value.admin = re
+//         console.log("获取用户信息成功，re = ", re)
+//     }catch(e){
+//         console.log("获取用户信息失败，请重试")
+//     }
+// }
+
 const AdminName = ref()
 
 const admin = ref({
@@ -28,11 +39,9 @@ const admin = ref({
     avatar: '',
     phone: '',
     mail: '',
-    review: null
+    review: ''
 })
 
-// todo 提交管理员选择和获取管理员信息、状态两个接口其中一个有问题
-// Content-Type 'application/x-www-form-urlencoded;charset=UTF-8' is not supported
 
 const getAdmin = async () => {
 
@@ -42,6 +51,9 @@ const getAdmin = async () => {
         let re = await getAdminAndStatus(userInfo.value.id)
         console.log("获取管理员和状态成功，re = ", re)
         admin.value = re
+        user.value.admin = admin.value.id
+        console.log("admin.value = ", admin.value)
+        console.log("user.value.admin = ", user.value.admin)
     } catch (e) {
         console.log("获取管理员和状态失败，请重试")
     }
@@ -63,13 +75,36 @@ const getAdmins = async () => {
     }
 }
 
-const msg = ref([
-    { id: 1, title: "8月建议", receivedTime: new Date().toISOString(), status: 0 }
-])
+// const msg = ref([
+//     { id: 1, title: "8月建议", receivedTime: new Date().toISOString(), status: 0 }
+// ])
+
+const msg = ref([])
+
+const getMsg = async () => {
+    console.log("admin.value.review = ", admin.value.review)
+    console.log("user.value.admin = ", user.value.admin)
+    if (user.value.admin && admin.value.review === 'AGREED') {
+        // 如果用户已经选择了管理员，并且管理员状态是等待通过，则获取建议列表
+        try {
+            // 从后端获取建议列表
+            console.log("获取建议列表")
+            console.log("userInfo.value.id = ", userInfo.value.id)
+            console.log("admin.value.id = ", admin.value.id)
+            // todo 获取信息列表，还没写
+            let re = await getMsgList(userInfo.value.id, admin.value.id)
+            console.log("获取建议列表成功，re = ", re)
+            msg.value = re
+        } catch (e) {
+            console.log("获取建议列表失败，请重试")
+        }
+    }
+    return 
+}
 
 const status = {
-    0: "未读",
-    1: "已读"
+    "UNREAD": "未读",
+    "READ": "已读"
 }
 
 // 控制弹窗显示与隐藏
@@ -118,7 +153,7 @@ const Admincommint = async (adminId) => {
     try {
         // 后端提交选择的管理员 ID
         let re = await commitAdminId(adminId, userInfo.value.id)
-
+        user.value.admin = adminId
         console.log('后端返回的选择管理员结果 re = ', re)
         ElMessage.success('提交选择管理员成功')
     } catch (e) {
@@ -126,22 +161,45 @@ const Admincommint = async (adminId) => {
     }
 
     // 测试， 后续这个会改为重新查询一次 user
-    user.value.admin = 1
+    
 }
 
-const cancel = () => {
+const cancel = async () => {
     // 解除绑定，并返回选择界面
     console.log("解除绑定状态")
+
+    try {
+        // 后端解除绑定
+        let re = await cancelBindAdmin(userInfo.value.id)
+
+        console.log('后端返回的解除绑定结果 re = ', re)
+        ElMessage.success('解除绑定成功')
+        user.value.admin = null
+    }catch (e) {
+        ElMessage.error('解除绑定失败，请重试')
+    }
+
 }
 
-const repeat = (id) => {
+const repeat = async (adminId) => {
     // 重新提交一次申请
-    console.log(id)
+    console.log(adminId)
+
+    try {
+        // 后端重新提交申请
+        let re = await commitAdminId(adminId, userInfo.value.id)
+
+        console.log('后端返回的重新提交申请结果 re = ', re)
+        ElMessage.success('重新提交申请成功')
+    } catch (e) {
+        ElMessage.error('重新提交申请失败，请稍后重试')
+    }
 }
 
-onMounted(() => {
-    getAdmins()
-    getAdmin()
+onMounted(async () => {
+    await getAdmins()
+    await getAdmin()
+    await getMsg()
 })
 
 </script>
@@ -156,8 +214,9 @@ onMounted(() => {
 
             <div v-if="user.admin">
                 <!-- 选择过管理员的 -->
-                <h2 style="margin: 20px;" v-if="admin.review === 1">已通过</h2>
-                <h2 style="margin: 20px;" v-else-if="admin.review === -1">等待通过</h2>
+                <h2 style="margin: 20px;" v-if="admin.review === 'AGREED'">已通过</h2>
+                <h2 style="margin: 20px;" v-else-if="admin.review === 'WAITING'">等待通过</h2>
+                <h2 style="margin: 20px;" v-else-if="admin.review === 'LIFTED'">已取消绑定</h2>
                 <h2 style="margin: 20px;" v-else>不通过，请重新选这或申请</h2>
                 <el-descriptions direction="vertical" border style="margin-top: 20px">
                     <el-descriptions-item :rowspan="3" :width="140" label="照片" align="center">
@@ -167,24 +226,25 @@ onMounted(() => {
                     <el-descriptions-item label="手机">{{ admin.phone }}</el-descriptions-item>
                     <el-descriptions-item label="邮箱">{{ admin.mail }}</el-descriptions-item>
                     <el-descriptions-item label="是否通过">
-                        <el-tag v-if="admin.review === 1" type="success" effect="dark">通过</el-tag>
-                        <el-tag v-else-if="admin.review === -1" type="primary" effect="dark">待通过</el-tag>
+                        <el-tag v-if="admin.review === 'AGREED'" type="success" effect="dark">通过</el-tag>
+                        <el-tag v-else-if="admin.review === 'WAITING'" type="primary" effect="dark">待通过</el-tag>
+                        <el-tag v-else-if="admin.review === 'LIFTED'" type="danger" effect="dark">已取消绑定</el-tag>
                         <el-tag v-else type="danger" effect="dark">不通过</el-tag>
                     </el-descriptions-item>
                     <el-descriptions-item label="操作" :span="2">
-                        <div v-if="admin.review === 1">
+                        <div v-if="admin.review === 'AGREED'">
                             <el-button type="danger" @click="cancel">取消选择</el-button>
                         </div>
-                        <div v-else-if="admin.review === -1">
+                        <div v-else-if="admin.review === 'WAITING'">
                             <el-button type="danger" @click="cancel">取消选择</el-button>
                         </div>
                         <div v-else>
-                            <el-button type="primary" @click="cancel">重新选择</el-button>
+                            <el-button type="danger" @click="cancel">重新选择</el-button>
                             <el-button type="primary" @click="repeat(admin.id)">重新申请</el-button>
                         </div>
                     </el-descriptions-item>
 
-                    <el-descriptions-item label="提供的建议" v-if="admin.review === 1">
+                    <el-descriptions-item label="提供的建议" v-if="admin.review === 'AGREED'">
                         <el-empty description="现在还没有任何建议" v-if="msg == null" />
 
 
