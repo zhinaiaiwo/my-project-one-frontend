@@ -3,7 +3,7 @@
 <script setup>
 import { ref } from 'vue'
 import { ElButton, ElMessage, ElMessageBox } from 'element-plus'
-import { getFamilyUsersByUserId } from '@/request-API/familyRequest.js'
+import { getFamilyUsersByUserId, createFamilyMe, JoinFamilyByCode } from '@/request-API/familyRequest.js'
 import { useInfoStores } from '@/stores/UserInfoStores.js'
 
 const useInfo = useInfoStores()
@@ -76,22 +76,54 @@ const copyCode = async () => {
 
 const familyDatails = ref({
     name: '',
-    CreateUser: '',
-    CreateTime: '',
+    createUser: '',
 })
 
-const joinFamily = (code) => {
+const joinFamily = async (code) => {
     // 加入家庭
 
     console.log('加入家庭')
-    InvitationCode.value = ''
-    PopupJoin.value = false
+    // InvitationCode.value = ''
+    try {
+        PopupJoin.value = false
+        let re = await JoinFamilyByCode(code)
+        console.log('加入家庭成功', re)
+        ElMessage.success(re ? re : '加入家庭成功')
+        InvitationCode.value = ''
+
+    }catch(e){
+        PopupJoin.value = false
+        console.log('加入家庭失败', e)
+        ElMessage.error('加入家庭失败，请重试')
+    }
+
+    
 }
 
-const createFamily = () => {
+const createFamily = async () => {
     // 创建家庭
     console.log('创建家庭')
-    PonupCreate.value = false
+    familyDatails.value.createUser = useInfo.useInfo.id
+    try{
+        console.log('创建家庭, familyDatails =', familyDatails.value)
+        let re = await createFamilyMe(familyDatails.value)
+        console.log('创建家庭成功', re)
+        familyDatails.value = {
+            name: '',
+            createUser: '',
+        }
+        ElMessage.success(re ? re : '创建家庭成功')
+        PonupCreate.value = false
+    } catch(e){
+        console.log('创建家庭失败', e)
+        PonupCreate.value = false
+        familyDatails.value = {
+            name: '',
+            createUser: '',
+        }
+        ElMessage.error('创建家庭失败，请重试')
+    }
+
 
 }
 
@@ -99,8 +131,7 @@ const Cancel = () => {
     PonupCreate.value = false
     familyDatails.value = {
         name: '',
-        CreateUser: '',
-        CreateTime: ''
+        createUser: '',
     }
 
 }
@@ -196,7 +227,7 @@ const Remove = (u) => {
 
         <template #footer>
             <el-button @click="PopupJoin = false, InvitationCode = ''">取消</el-button>
-            <el-button type="primary" @click="joinFamily(code)">
+            <el-button type="primary" @click="joinFamily(InvitationCode)">
                 加入
             </el-button>
         </template>
@@ -207,13 +238,13 @@ const Remove = (u) => {
         <div class='invite-row'>
             <span>给你的家庭取个名字：</span>
             <!-- <input/> -->
-            <el-input v-model="InvitationCode" autocomplete="off" />
+            <el-input v-model="familyDatails.name" autocomplete="off" />
         </div>
 
         <template #footer>
             <el-button @click="Cancel">取消</el-button>
             <el-button type="primary" @click="createFamily(familyDatails)">
-                加入
+                创建
             </el-button>
         </template>
     </el-dialog>
