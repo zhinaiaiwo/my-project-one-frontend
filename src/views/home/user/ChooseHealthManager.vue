@@ -6,14 +6,17 @@ import { getAdminList, getAdminListByName } from '@/request-API/Account.js';
 import { commitAdminId, getAdminAndStatus, cancelBindAdmin } from '@/request-API/admin-bind.js'
 import { getMsgList } from '@/request-API/healthMsgList.js'
 import { ElMessage } from 'element-plus'
+import { useInfoStores } from '@/stores/UserInfoStores.js'
 
 import temp from '@/assets/temp.jpg'
 
-const userInfo = ref({
-    username: '张三',
-    id: 1,
-    avatar: temp
-})
+// const userInfo = ref({
+//     username: '张三',
+//     id: 1,
+//     avatar: temp
+// })
+
+const userInfo = useInfoStores()
 
 const user = ref({
     username: '张三',
@@ -197,6 +200,7 @@ const repeat = async (adminId) => {
 }
 
 onMounted(async () => {
+    console.log("userInfo = ", userInfo.useInfo)
     await getAdmins()
     await getAdmin()
     await getMsg()

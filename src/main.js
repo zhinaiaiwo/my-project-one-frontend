@@ -16,7 +16,7 @@ const pinia = createPinia()
 
 const app = createApp(App)
 
-pinia.use(createPersistedState)
+pinia.use(createPersistedState())
 app.use(pinia)
 app.use(router)
 app.use(ElementPlus, { locale })

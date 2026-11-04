@@ -4,7 +4,7 @@ import { ref } from "vue"
 export const useInfoStores = defineStore("useInfo", () => {
 
     const useInfo = ref({
-        id: 1,
+        id: null,
         username: '',
         Avatar: ''
     })

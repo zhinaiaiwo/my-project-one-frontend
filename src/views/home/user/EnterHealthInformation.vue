@@ -288,6 +288,7 @@ const handleSelect = async (item) => {
 }
 
 onMounted(async () => {
+    console.log('useInfo = ', useInfo.useInfo)
     HealthInformation.value.userId = useInfo.useInfo.id
     HealthInformation.value.recorderId = useInfo.useInfo.id
     HealthInformation.value.updateBy = useInfo.useInfo.id

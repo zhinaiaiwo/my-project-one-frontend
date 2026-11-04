@@ -97,6 +97,7 @@ const Login = async () => {
         // 建议加上成功的逻辑，比如：
         ElMessage.success('登录成功')
         infoStore.setInfo(rs) // 将用户信息存入 Pinia
+        console.log("userInfo = ", infoStore.useInfo)
         // 登录成功后跳转到首页
         // router.push('/')
         router.replace("/")
