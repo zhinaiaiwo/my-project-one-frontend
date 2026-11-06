@@ -2,49 +2,117 @@
 
 <script setup>
 
-import { reactive, ref } from 'vue'
+import { reactive, ref, onMounted } from 'vue'
+import { useInfoStores } from '@/stores/UserInfoStores'
+import { getUserProFile, updateUsers } from '@/request-API/Account.js'
+
 import dayjs from 'dayjs'
+import { ElMessage } from 'element-plus'
+
+const useInfo = useInfoStores()
 
 // do not use same name with ref
-const user = reactive({
-    id: 1,
-    name: '张三',
-    mail: '123456789@163.com',
+const user = ref({
+    id: null,
+    name: '',
+    mail: '',
     gender: '男', // 性别
-    age: '', // 年龄
-    phone: '132',
-    DateOfBirth: '',   // 出生日期
+    age: null, // 年龄
+    phone: '',
+    dateOfBirth: null,   // 出生日期
 
-    emergency: { name: '李四', relationship: 1, phone: '12345678901', mail: '' },   // 应急联系人
+    emergency: { name: '', relationship: 'SPOUSE', phone: '', mail: '' },   // 应急联系人
 
-    createTime: new Date().toISOString(),  // 注册时间（只读）
-    updateTime: new Date().toISOString(),  // 更新时间 (每次更新自动填写)
 })
 
 const relationship = ref([
-    { value: 1, label: '配偶' },
-    { value: 2, label: '父亲' },
-    { value: 3, label: '母亲' },
-    { value: 4, label: '儿子' },
-    { value: 5, label: '女儿' },
-    { value: 6, label: '兄弟姐妹' },
-    { value: 7, label: '朋友' },
-    { value: 8, label: '其他' },
+    { value: 'SPOUSE', label: '配偶' },
+    { value: 'FATHER', label: '父亲' },
+    { value: 'MOTHER', label: '母亲' },
+    { value: 'SOM', label: '儿子' },
+    { value: 'DAUGHTER', label: '女儿' },
+    { value: 'SIBLINGS', label: '兄弟姐妹' },
+    { value: 'FRIEND', label: '朋友' },
+    { value: 'OTHER', label: '其他' },
 
 ])
 
+const getUserDeta = async () => {
+    await getUserProFile(useInfo.useInfo.id).then((res) => {
+        console.log("res = ", res)
+        if (res.emergency === null) {
+            user.value = {
+                id: res.id,
+                name: res.name,
+                mail: res.mail,
+                gender: res.gender, // 性别
+                age: res.age, // 年龄
+                phone: res.phone,
+                dateOfBirth: res.dateOfBirth,   // 出生日期
 
-const onSubmit = () => {
-    console.log('submit!', user)
+                emergency: { name: '', relationship: 'SPOUSE', phone: '', mail: '' },   // 应急联系人
+            }
+            console.log("user = ", user.value)
+        } else if (res.emergency != null) {
+            user.value = res
+        }
+    })
 }
 
-const resetForm = () => {
+
+const onSubmit = async () => {
+    console.log('submit!', user)
+
+    await updateUsers(user.value).then((res) => {
+        // location.reload()
+        console.log("res = ", res)
+        if (res.emergency === null) {
+            user.value = {
+                id: res.id,
+                name: res.name,
+                mail: res.mail,
+                gender: res.gender, // 性别
+                age: res.age, // 年龄
+                phone: res.phone,
+                dateOfBirth: res.dateOfBirth,   // 出生日期
+
+                emergency: { name: '', relationship: 'SPOUSE', phone: '', mail: '' },   // 应急联系人
+            }
+            console.log("user = ", user.value)
+
+
+            if (user.value.emergency.name == '' && user.value.emergency.phone == '' && user.value.emergency.mail == '') {
+                console.log("草拟吗")
+                return
+            }
+
+            if (user.value.emergency.name == '' || (user.value.emergency.phone == '' && user.value.emergency.mail == '')) {
+                ElMessage.warning("若想添加应急联系人请完善应急联系人信息")
+                return
+            }
+
+        } else if (res.emergency != null) {
+            user.value = res
+        }
+    })
+
+}
+
+const resetForm = async () => {
     // formRef.value?.resetFields()
     console.log('清空!')
+    await getUserDeta()
+
 }
 
 
 const value1 = ref('')
+
+onMounted(async () => {
+    console.log("useInfo = ", useInfo.useInfo)
+    console.log("user = ", user.value)
+    await getUserDeta()
+})
 
 </script>
 
@@ -74,7 +142,7 @@ const value1 = ref('')
             <el-row>
                 <el-col :span="12">
                     <el-form-item label="出生日期：">
-                        <el-date-picker v-model="user.DateOfBirth" type="date" value-format="YYYY-MM-DD"
+                        <el-date-picker v-model="user.dateOfBirth" type="date" value-format="YYYY-MM-DD"
                             placeholder="选择出生日期" size="default" />
                     </el-form-item>
                 </el-col>
@@ -102,7 +170,7 @@ const value1 = ref('')
             </el-divider>
 
             <el-form-item label="姓名：">
-                <el-input v-model="user.emergency.name" />
+                <el-input v-model="user.emergency.name" placeholder="应急联系人的姓名" />
             </el-form-item>
 
             <el-form-item label="关系">

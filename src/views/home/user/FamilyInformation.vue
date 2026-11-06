@@ -67,7 +67,7 @@ const getNewCode = () => {
 const getCode = async () => {
     // 获取旧邀请码
     try {
-        getFamilyInvitationCode(useInfo.useInfo.id).then((res) => {
+        await getFamilyInvitationCode(useInfo.useInfo.id).then((res) => {
             console.log('获取邀请码', res)
             console.log('获取邀请码', res)
             InvitationCode.value = res

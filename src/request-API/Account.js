@@ -7,3 +7,5 @@ export const getCodeBack = (email) => request.get(`/code/GetLoginCode?email=${em
 export const getCdoeRegister = (email) => request.get(`/code/GetRegisterCode?email=${email}`)
 export const getAdminList = () => request.get("/user/getAdminList")
 export const getAdminListByName = (name) => request.get(`/user/getAdminListByName?name=${name}`)
+export const getUserProFile = (userId) => request.get(`/user/getUserProFile?userId=${userId}`)
+export const updateUsers = (data) => request.post("/user/updateUsers", data)
