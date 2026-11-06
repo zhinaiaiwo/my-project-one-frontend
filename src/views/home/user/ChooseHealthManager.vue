@@ -19,8 +19,8 @@ import temp from '@/assets/temp.jpg'
 const userInfo = useInfoStores()
 
 const user = ref({
-    username: '张三',
-    id: 1,
+    // username: '',
+    id: userInfo.useInfo.id,
     admin: null,
 })
 
@@ -51,7 +51,7 @@ const getAdmin = async () => {
     try {
         // 从后端获取管理员和状态
         console.log("获取管理员和状态")
-        let re = await getAdminAndStatus(userInfo.value.id)
+        let re = await getAdminAndStatus(userInfo.useInfo.id)
         console.log("获取管理员和状态成功，re = ", re)
         admin.value = re
         user.value.admin = admin.value.id
@@ -87,18 +87,21 @@ const msg = ref([])
 const getMsg = async () => {
     console.log("admin.value.review = ", admin.value.review)
     console.log("user.value.admin = ", user.value.admin)
-    if (user.value.admin && admin.value.review === 'AGREED') {
+    console.log("true or fales (user.value.admin) = ", user.value.admin != null)
+    console.log("true or fales (admin.value.review) = ", admin.value.review === 'AGREED')
+    if (user.value.admin != null && admin.value.review === 'AGREED') {
         // 如果用户已经选择了管理员，并且管理员状态是等待通过，则获取建议列表
         try {
             // 从后端获取建议列表
             console.log("获取建议列表")
-            console.log("userInfo.value.id = ", userInfo.value.id)
+            console.log("userInfo.value.id = ", userInfo.useInfo.id)
             console.log("admin.value.id = ", admin.value.id)
             // todo 获取信息列表，还没写
-            let re = await getMsgList(userInfo.value.id, admin.value.id)
+            let re = await getMsgList(userInfo.useInfo.id, admin.value.id)
             console.log("获取建议列表成功，re = ", re)
             msg.value = re
         } catch (e) {
+            console.log("e = ", e)
             console.log("获取建议列表失败，请重试")
         }
     }
@@ -120,6 +123,9 @@ const selectedAdmin = ref(null)
 const handleCardClick = (admin) => {
     selectedAdmin.value = admin
     dialogVisible.value = true
+
+
+
 }
 
 
@@ -155,11 +161,14 @@ const Admincommint = async (adminId) => {
 
     try {
         // 后端提交选择的管理员 ID
-        let re = await commitAdminId(adminId, userInfo.value.id)
+        console.log("adminId = ",adminId)
+        console.log("userId = ", userInfo.useInfo.id)
+        let re = await commitAdminId(adminId, userInfo.useInfo.id)
         user.value.admin = adminId
         console.log('后端返回的选择管理员结果 re = ', re)
         ElMessage.success('提交选择管理员成功')
     } catch (e) {
+        console.log("e = ", e)
         ElMessage.error('提交选择管理员失败，请稍后重试')
     }
 
@@ -173,7 +182,7 @@ const cancel = async () => {
 
     try {
         // 后端解除绑定
-        let re = await cancelBindAdmin(userInfo.value.id)
+        let re = await cancelBindAdmin(userInfo.useInfo.id)
 
         console.log('后端返回的解除绑定结果 re = ', re)
         ElMessage.success('解除绑定成功')
@@ -200,9 +209,15 @@ const repeat = async (adminId) => {
 }
 
 onMounted(async () => {
+    console.log("—————————————————— onMounted ——————————————————————")
     console.log("userInfo = ", userInfo.useInfo)
+    console.log("第一个")
     await getAdmins()
+    console.log("getAdmins = ", admins.value)
+    console.log("第二个")
     await getAdmin()
+    console.log("getAdmin = ", user.value)
+    console.log("第三个")
     await getMsg()
 })
 

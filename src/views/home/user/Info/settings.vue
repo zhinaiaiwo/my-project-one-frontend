@@ -1,9 +1,13 @@
 <!-- 更改密码 -->
 
 <script setup>
-import {ref} from 'vue'
-import {useRouter} from 'vue-router'
+import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { useInfoStores } from '@/stores/UserInfoStores'
+import { updatePassword } from '@/request-API/Account.js'
+import { ElMessage } from 'element-plus'
 
+const userInfo = useInfoStores()
 const router = useRouter()
 
 const password = ref({
@@ -12,11 +16,17 @@ const password = ref({
     rePassword: '',
 })
 
-const onSubmit = () => {
+const onSubmit = async () => {
     // 提交信息
     // 验证完后转跳到 "/"
     // 失败给出提示
-    router.push('/')
+
+    await updatePassword(userInfo.useInfo.id, password.value).then((res) => {
+        ElMessage.success(res ? res : "密码修改成功，请重新登录")
+        userInfo.removeInfo()
+        router.replace("/login")
+    })
+
 }
 
 
@@ -26,14 +36,14 @@ const resetForm = () => {
         newPassword: '',
         rePassword: '',
     }
-    router.push('/')
+    router.replace('/')
 }
 </script>
 
 
 <template>
 
-<div class="component-center">
+    <div class="component-center">
 
         <h2 style="margin: 20px;">更改密码</h2>
 

@@ -45,7 +45,7 @@ const menus = [
         icon: UserFilled,
         children: [
             { label: '个人信息', path: '/admin/profile' },
-            { label: '更改密码', path: '/admin/Suggestion-Management' },
+            { label: '更改密码', path: '/admin/UpdataPassword' },
             {
                 label: '退出登录',
                 onClick: () => {

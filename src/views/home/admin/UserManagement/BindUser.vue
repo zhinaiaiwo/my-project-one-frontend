@@ -108,11 +108,11 @@ const GiveAdvice = (id) => {
         <div class="tableStyle">
             <!-- <template> -->
             <el-table :data="tableData" border style="width: 100%;" height="95%">
-                <el-table-column fixed prop="username" label="姓名" width="150" />
-                <el-table-column prop="phone" label="电话" width="140" />
-                <el-table-column prop="email" label="邮箱" width="220" />
-                <el-table-column prop="bindTime" label="绑定时间" width="180" />
-                <el-table-column label="操作" width="260">
+                <el-table-column fixed prop="username" label="姓名" min-width="150" />
+                <el-table-column prop="phone" label="电话" min-width="140" />
+                <el-table-column prop="email" label="邮箱" min-width="220" />
+                <el-table-column prop="bindTime" label="绑定时间" min-width="180" />
+                <el-table-column label="操作" min-width="260">
                     <template #default="{ row }">
                         <el-button type="primary" @click="CheckData(row.userId)"> 查看健康数据 </el-button>
                         <el-button type="success" @click="GiveAdvice(row.userId)"> 提供健康建议 </el-button>
