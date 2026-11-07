@@ -15,28 +15,8 @@ const InvitationCodeStatus = ref({
     1: { value: '已使用', type: 'success' }
 })
 
-const tableData = [
-    {
-        date: '2016-05-03',
-        name: '0',
-        address: 'No. 189, Grove St, Los Angeles',
-    },
-    {
-        date: '2016-05-02',
-        name: '1',
-        address: 'No. 189, Grove St, Los Angeles',
-    },
-    {
-        date: '2016-05-04',
-        name: '-1',
-        address: 'No. 189, Grove St, Los Angeles',
-    },
-    {
-        date: '2016-05-01',
-        name: '0',
-        address: 'No. 189, Grove St, Los Angeles',
-    },
-]
+const tableData = ref()
+
 
 const GenerateInviteCode = () => {
     // 生成邀请码，弹出弹框显示，并可一键复制

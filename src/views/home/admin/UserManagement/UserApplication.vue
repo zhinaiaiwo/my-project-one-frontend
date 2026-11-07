@@ -1,34 +1,53 @@
 <!-- 用户申请的 -->
 
 <script setup>
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
+import { useInfoStores } from '@/stores/UserInfoStores';
+import { getUserBindSatus } from '@/request-API/admin-bind.js'
+
+const userInfo = useInfoStores()
 
 
 // 字段与后端 admin_bind_request 返回的 VO 对齐：
 // userId / username（申请人）/ status（-1 待审批, 0 已拒绝, 1 已同意, 2 已解除）/ applyTime / auditTime
-const tableData = ref([
-    { id: 1, userId: 2, username: '张三', status: -1, applyTime: '2026-10-21 09:12:00', auditTime: '' },
-    { id: 2, userId: 4, username: '王五', status: -1, applyTime: '2026-10-20 15:40:00', auditTime: '' },
-    { id: 3, userId: 3, username: '李四', status: 1, applyTime: '2026-10-15 10:05:00', auditTime: '2026-10-15 11:20:00' },
-    { id: 4, userId: 5, username: '赵六', status: 0, applyTime: '2026-10-12 08:30:00', auditTime: '2026-10-12 09:00:00' },
-])
-
-const statusMap = ref({
-    '-1': { value: "待审批", type: "primary" },
-    0: { value: "已拒绝", type: "danger" },
-    1: { value: "已同意", type: "success" },
-    2: { value: "已解除", type: "info" },
-})
+// const tableData = ref([
+//     { id: 1, userId: 2, username: '张三', status: 'WAITING', applyTime: '2026-10-21 09:12:00', auditTime: '' },
+//     { id: 2, userId: 4, username: '王五', status: 'WAITING', applyTime: '2026-10-20 15:40:00', auditTime: '' },
+//     { id: 3, userId: 3, username: '李四', status: 'AGREED', applyTime: '2026-10-15 10:05:00', auditTime: '2026-10-15 11:20:00' },
+//     { id: 4, userId: 5, username: '赵六', status: 'DECLINED', applyTime: '2026-10-12 08:30:00', auditTime: '2026-10-12 09:00:00' },
+//     { id: 4, userId: 5, username: '坤七', status: 'LIFTED', applyTime: '2026-10-12 08:30:00', auditTime: '2026-10-12 09:00:00' },
+// ])
+const tableData = ref([])
 
 const ConditionalSearch = ref({
-    username: '',
-    status: '',
+    username: null,
+    status: null,
 })
 
-const onSubmitSearch = () => {
-    // 提交搜索更新表格内容
-    console.log("Conditional Search = ", ConditionalSearch.value)
+const getUserSatus = async () => {
+    await getUserBindSatus(ConditionalSearch.value, userInfo.useInfo.id).then((res) => {
+        tableData.value = res
+        console.log("res = ", res)
+    })
 }
+
+const statusMap = ref({
+    'WAITING': { value: "待审批", type: "primary" },
+    'DECLINED': { value: "已拒绝", type: "danger" },
+    'AGREED': { value: "已同意", type: "success" },
+    'LIFTED': { value: "已解除", type: "info" },
+})
+
+
+// const onSubmitSearch = async () => {
+//     // 提交搜索更新表格内容
+//     console.log("Conditional Search = ", ConditionalSearch.value)
+// }
+
+onMounted(async () => {
+    console.log("userInfo = ", userInfo.useInfo)
+    await getUserSatus()
+})
 </script>
 
 <template>
@@ -49,15 +68,16 @@ const onSubmitSearch = () => {
                 <el-col :span="10">
                     <el-form-item label="状态">
                         <el-select v-model="ConditionalSearch.status" placeholder="请选择状态">
-                            <el-option label="待审核" value=-1 />
-                            <el-option label="已同意" value=1 />
-                            <el-option label="已拒绝" value=0 />
+                            <el-option label="待审核" value='WAITING' />
+                            <el-option label="已同意" value='AGREED' />
+                            <el-option label="已拒绝" value='DECLINED' />
+                            <el-option label="已取消" value='LIFTED' />
                         </el-select>
                     </el-form-item>
                 </el-col>
 
                 <el-col :span="4">
-                    <el-button type="primary" @click="onSubmitSearch">搜索</el-button>
+                    <el-button type="primary" @click="getUserSatus()">搜索</el-button>
                 </el-col>
             </el-row>
         </el-form>
@@ -75,7 +95,7 @@ const onSubmitSearch = () => {
             </el-table-column>
             <el-table-column label="操作" min-width="100" align="center">
                 <template #default="{ row }">
-                    <div v-if="row.status === -1">
+                    <div v-if="row.status === 'WAITING'">
                         <el-button type="success">同意</el-button>
                         <el-button type="danger">拒绝</el-button>
                     </div>

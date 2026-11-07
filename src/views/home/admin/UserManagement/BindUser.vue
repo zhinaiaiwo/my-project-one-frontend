@@ -1,43 +1,57 @@
 <!-- 已绑定用户 -->
 
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { useInfoStores } from '@/stores/UserInfoStores'
+import {getUserS} from '@/request-API/admin-bind.js' 
 
+const userInfo = useInfoStores()
 const router = useRouter()
 
 // 字段与后端「已绑定用户」VO 对齐：
 // userId / username / phone / email / bindTime（即 admin_bind_request.audit_time）
-const tableData = ref([
-    {
-        id: 1,
-        userId: 2,
-        username: '张三',
-        phone: '13800000002',
-        email: 'zhangsan@example.com',
-        bindTime: '2026-10-12 10:20:00',
-    },
-    {
-        id: 2,
-        userId: 4,
-        username: '王五',
-        phone: '13800000004',
-        email: 'wangwu@example.com',
-        bindTime: '2026-10-09 16:35:00',
-    },
-])
+// const tableData = ref([
+//     {
+//         id: 1,
+//         userId: 2,
+//         username: '张三',
+//         phone: '13800000002',
+//         email: 'zhangsan@example.com',
+//         bindTime: '2026-10-12 10:20:00',
+//     },
+//     {
+//         id: 2,
+//         userId: 4,
+//         username: '王五',
+//         phone: '13800000004',
+//         email: 'wangwu@example.com',
+//         bindTime: '2026-10-09 16:35:00',
+//     },
+// ])
+const tableData = ref([])
 
-
-const ConditionalSearch = ref({
+const conditionalSearch = ref({
     username: '',
     phone: '',
     email: '',
 })
 
-const onSubmitSearch = () => {
-    // 提交搜索更新表格内容
-    console.log("Conditional Search = ", ConditionalSearch.value)
+const getUserAgreed = async () => {
+
+    console.log("获取用户信息")
+    await getUserS(conditionalSearch.value, userInfo.useInfo.id).then((res) => {
+        tableData.value = res
+    })
+
 }
+
+
+
+// const onSubmitSearch = () => {
+//     // 提交搜索更新表格内容
+//     console.log("Conditional Search = ", conditionalSearch.value)
+// }
 
 const CheckData = (id) => {
     // 查看健康信息的, 转跳到详细健康信息的页面
@@ -68,6 +82,10 @@ const GiveAdvice = (id) => {
     })
 }
 
+
+onMounted(async () => {
+    await getUserAgreed()
+})
 </script>
 
 
@@ -78,27 +96,27 @@ const GiveAdvice = (id) => {
         <el-divider />
 
         <div class="formStyle">
-            <el-form :model="ConditionalSearch" label-width="auto" style="width: 35%; margin-left: 20%;">
+            <el-form :model="conditionalSearch" label-width="auto" style="width: 35%; margin-left: 20%;">
                 <!-- 搜索要更改下面的表格的数据 -->
                 <el-row :gutter="30">
                     <el-col :span="6">
                         <el-form-item label="姓名：">
-                            <el-input v-model="ConditionalSearch.username" placeholder="请输入姓名" />
+                            <el-input v-model="conditionalSearch.username" placeholder="请输入姓名" />
                         </el-form-item>
                     </el-col>
                     <el-col :span="7">
                         <el-form-item label="电话：">
-                            <el-input v-model="ConditionalSearch.phone" placeholder="请选择电话" />
+                            <el-input v-model="conditionalSearch.phone" placeholder="请选择电话" />
                         </el-form-item>
                     </el-col>
                     <el-col :span="8">
                         <el-form-item label="邮箱：">
-                            <el-input v-model="ConditionalSearch.email" placeholder="请选择邮箱" />
+                            <el-input v-model="conditionalSearch.email" placeholder="请选择邮箱" />
                         </el-form-item>
                     </el-col>
 
                     <el-col :span="3">
-                        <el-button type="primary" @click="onSubmitSearch">搜索</el-button>
+                        <el-button type="primary" @click="getUserAgreed()">搜索</el-button>
                     </el-col>
                 </el-row>
             </el-form>
