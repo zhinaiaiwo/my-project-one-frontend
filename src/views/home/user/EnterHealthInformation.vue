@@ -5,7 +5,7 @@ import dayjs from 'dayjs'
 import { reactive, ref, onMounted, nextTick, watch } from 'vue'
 import { ElMessage, ElMessageBox, ElButton } from 'element-plus'
 import { useInfoStores } from '@/stores/UserInfoStores'
-import { submitHealthInformation, EnterHealthDatalist } from '@/request-API/EnterHealth.js'
+import { submitHealthInformation, EnterHealthDatalist, deleteInformation } from '@/request-API/EnterHealth.js'
 
 const useInfo = useInfoStores()
 
@@ -143,10 +143,37 @@ const handleUpdate = async (id) => {
 }
 
 // TODO 删除已经录入信息， 先还没实现，后续需添加
-const handleDelete = (id) => {
+const handleDelete = async (id) => {
     // 删除健康信息
     // 进行弹窗确认
     console.log(id)
+
+    ElMessageBox.confirm(
+    '确定要删除该条记录吗?',
+    '删除',
+    {
+      confirmButtonText: 'OK',
+      cancelButtonText: 'Cancel',
+      type: 'warning',
+    }
+  )
+    .then(async () => {
+    //   ElMessage({
+    //     type: 'success',
+    //     message: 'Delete completed',
+    //   })
+    await deleteInformation(id).then(async (res) => {
+        ElMessage.success(res ? res : "删除成功")
+        await getTableData()
+    })
+    })
+    .catch(() => {
+      ElMessage({
+        type: 'info',
+        message: '取消删除',
+      })
+    })
+
 }
 
 // const handleUserChange = (id) => {

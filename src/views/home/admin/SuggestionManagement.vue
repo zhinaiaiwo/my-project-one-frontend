@@ -1,10 +1,16 @@
 <!-- 建议管理 -->
 
 <script setup>
-import { ref } from 'vue';
+import { getAdminBindUser } from '@/request-API/admin-bind.js';
+import { sendMessage, getListSendMsg } from '@/request-API/healthMsgList.js'
+import 'element-plus/dist/index.css';
 import { ProEditorElementPlus } from 'tiptap-vue-pro-element-plus';
 import 'tiptap-vue-pro-element-plus/style.css';
-import 'element-plus/dist/index.css';
+import { useInfoStores } from '@/stores/UserInfoStores';
+import { ref, onMounted } from 'vue';
+import { ElMessage } from 'element-plus';
+
+const userInfo = useInfoStores()
 
 const toolbar = [
     ['undo', 'redo'],
@@ -19,32 +25,84 @@ const toolbar = [
 ];
 
 const AdminUser = ref([
-    { id: 1, username: '张三' },
-    { id: 2, username: '李四' },
+    // { id: 1, username: '张三' },
+    // { id: 2, username: '李四' },
+    // todo 后续邮箱部分作为分辨
 ])
 
+const getAdminUserS = async () => {
+    await getAdminBindUser(userInfo.useInfo.id).then((res) => {
+        AdminUser.value = res
+    })
+}
+
 const formData = ref({
-    userId: 1,
+    userId: null,
     username: '',
     title: '',
     detail: '',
-    SendTime: new Date().toISOString(),  // 发送时间 (每次更新自动填写) 
+    // SendTime: new Date().toISOString(),  // 发送时间 (每次更新自动填写) 
 })
 
 const listData = ref([
-    { id: 1, username: '张三', title: 'ahhhh', detail: 'fgdgdgfdfggggffdgfgdgrdg', SendTime: new Date().toISOString(), status: 0 },
-    { id: 2, username: '李四', title: 'ahhhh', detail: 'fgdgdgfdfggggffdgfgdgrdg', SendTime: new Date().toISOString(), status: 1 },
-    { id: 3, username: '张三', title: 'ahhhh', detail: 'fgdgdgfdfggggffdgfgdgrdg', SendTime: new Date().toISOString(), status: 0 },
+    // { id: 1, username: '张三', title: 'ahhhh', detail: 'fgdgdgfdfggggffdgfgdgrdg', SendTime: new Date().toISOString(), status: 0 },
+    // { id: 2, username: '李四', title: 'ahhhh', detail: 'fgdgdgfdfggggffdgfgdgrdg', SendTime: new Date().toISOString(), status: 1 },
+    // { id: 3, username: '张三', title: 'ahhhh', detail: 'fgdgdgfdfggggffdgfgdgrdg', SendTime: new Date().toISOString(), status: 0 },
 ])
 
+const getListMsg = async () => {
+    await getListSendMsg(userInfo.useInfo.id).then((res) => {
+        listData.value = res
+    })
+}
+
 const SuggestionStatus = ref({
-    0: { value: "未读", type: "danger" },
-    1: { value: '已读', type: 'success' },
+    'UNREAD': { value: "未读", type: "danger" },
+    'READ': { value: '已读', type: 'success' },
 })
 
 
-const onSubmit = () => {
+const onSubmit = async () => {
     console.log('submit!')
+    console.log("user = ", formData.value)
+    if (formData.value.username != '' && formData.value.userId == null) {
+        ElMessage.error("请重新选择接收用户")
+        return
+    }
+
+    if (formData.value.detail == '' || formData.value.title == '' || formData.value.userId == null) {
+        ElMessage.error("请完善表单")
+        return
+    }
+
+    await sendMessage(formData.value, userInfo.useInfo.id).then(async (res) => {
+        ElMessage.success(res ? res : "发送成功")
+        // todo 调用获取消息列表接口
+    })
+
+}
+
+const formDataIsNull = () => {
+    formData.value = {
+        userId: null,
+        username: '',
+        title: '',
+        detail: '',
+    }
+} 
+
+// 直接定义函数
+const handleUserChange = (username) => {
+  if (!username) { // clearable 清空时
+    formData.value.userId = null;         // 这里不要加 this
+    formData.value.username = '';     // 如果 formData 是 ref 定义的，要写成 formData.value.id
+    return;
+  }
+  
+  // 注意：如果 AdminUser 是用 ref([]) 定义的，这里必须加 .value
+  const user = AdminUser.value.find(u => u.username === username); 
+  
+  formData.value.userId = user ? user.id : null; 
 }
 
 const detailVisible = ref(false);
@@ -62,6 +120,12 @@ function handleDialogClosed() {
     tableRef.value?.setCurrentRow();   // 不传参 = 清除当前行高亮
 }
 
+onMounted(async () => {
+    console.log("userInfo = ", userInfo.useInfo)
+    await getAdminUserS()
+    await getListMsg()
+})
+
 </script>
 
 <template>
@@ -69,10 +133,20 @@ function handleDialogClosed() {
         <el-form :model="formData" label-width="90px" class="center-form">
 
             <el-form-item label="接收用户: ">
-                <el-select v-model="formData.username" placeholder="输入已绑定的用户名" style="width:100%" filterable clearable>
+                <!-- <el-select v-model="formData.username" placeholder="输入已绑定的用户名" style="width:100%" filterable clearable> -->
                     <!-- <el-option label="Zone one" value="shanghai" /> -->
-                    <el-option v-for="u in AdminUser" :label=u.username :value="u.username" />
+                    <!-- <el-option v-for="u in AdminUser" :label=u.username :value="u.username" />
+                </el-select> -->
+
+                <el-select v-model="formData.username" placeholder="输入已绑定的用户名" style="width:100%"  filterable  clearable
+                     @change="handleUserChange">
+                        <el-option v-for="u in AdminUser" :key="u.id" :label="u.username" :value="u.username">
+                            <span style="float:left">{{ u.username }}</span>
+                            <span style="float:right;color:#8492a6;font-size:13px">{{ u.email }}</span>
+                        </el-option>
                 </el-select>
+
+
             </el-form-item>
 
             <el-form-item label="标题:">
@@ -86,7 +160,7 @@ function handleDialogClosed() {
             <div class="button-center">
                 <el-form-item>
                     <el-button type="primary" @click="onSubmit">提交</el-button>
-                    <el-button>取消</el-button>
+                    <el-button @click="formDataIsNull">清空</el-button>
                 </el-form-item>
             </div>
         </el-form>
@@ -109,6 +183,8 @@ function handleDialogClosed() {
             </el-table-column>
         </el-table>
 
+
+        <!-- todo 内容部分需要修改 -->
         <el-dialog v-model="detailVisible" title="建议详情" width="600px" @closed="handleDialogClosed">
             <el-descriptions v-if="currentRow" :column="1" border>
                 <el-descriptions-item label="接收用户">
@@ -120,7 +196,8 @@ function handleDialogClosed() {
                 <el-descriptions-item label="内容">
                     <!-- 内容可能很长，保留换行 -->
                     <div style="white-space: pre-wrap; word-break: break-all;">
-                        {{ currentRow.detail }}
+                        <!-- {{ currentRow.detail }} -->
+                        <div style="max-height: 30pc;" v-html="currentRow.detail"></div>
                     </div>
                 </el-descriptions-item>
                 <el-descriptions-item label="发送时间">

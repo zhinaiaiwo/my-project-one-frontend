@@ -3,8 +3,12 @@
 <script setup>
 import {ref} from 'vue'
 import {useRouter} from 'vue-router'
+import { ElMessage } from 'element-plus'
+import { useInfoStores } from '@/stores/UserInfoStores'
+import { updatePassword } from '@/request-API/Account.js'
 
 const router = useRouter()
+const userInfo = useInfoStores()
 
 const password = ref({
     oldPassword: '',
@@ -12,11 +16,15 @@ const password = ref({
     rePassword: '',
 })
 
-const onSubmit = () => {
+const onSubmit = async () => {
     // 提交信息
     // 验证完后转跳到 "/"
     // 失败给出提示
-    router.push('/')
+    await updatePassword(userInfo.useInfo.id, password.value).then((res) => {
+        ElMessage.success(res ? res : "密码修改成功，请重新登录")
+        userInfo.removeInfo()
+        router.replace("/login")
+    })
 }
 
 

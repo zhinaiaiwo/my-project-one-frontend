@@ -5,3 +5,5 @@ export const getMsgListAll = (userId) => request.get(`/health-suggestion/getMsgL
 export const getMsgById = (id) => request.get(`/health-suggestion/getMsgById?id=${id}`)
 export const getAiMsgList = (userId) => request.get(`/health-summary/getAiMsgList?userId=${userId}`)
 export const getAIMsgDetails = (msgId) => request.get(`/health-summary/getAIMsgDetails?msgId=${msgId}`)
+export const sendMessage = (data, adminId) => request.put(`/health-suggestion/sendMessage?adminId=${adminId}`, data)
+export const getListSendMsg = (adminId) => request.get(`/health-suggestion/getListSendMsg?adminId=${adminId}`)

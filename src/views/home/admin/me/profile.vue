@@ -21,8 +21,8 @@ const user = reactive({
     phone: '132',
     DateOfBirth: '',   // 出生日期
 
-    createTime: new Date().toISOString(),  // 注册时间（只读）
-    updateTime: new Date().toISOString(),  // 更新时间 (每次更新自动填写)
+    // createTime: new Date().toISOString(),  // 注册时间（只读）
+    // updateTime: new Date().toISOString(),  // 更新时间 (每次更新自动填写)
 })
 
 // ==================== 2. 自动计算年龄 (基于 dayjs) ====================
@@ -103,11 +103,20 @@ const removePhoto = (e) => {
 
 const onSubmit = () => {
     console.log('submit!')
+
+
+
+    // todo 提交
 }
 
 const resetForm = () => {
     // formRef.value?.resetFields()
     console.log('清空!')
+
+
+
+
+    // todo 清空
 }
 
 </script>

@@ -10,3 +10,5 @@ export const getAdminListByName = (name) => request.get(`/user/getAdminListByNam
 export const getUserProFile = (userId) => request.get(`/user/getUserProFile?userId=${userId}`)
 export const updateUsers = (data) => request.post("/user/updateUsers", data)
 export const updatePassword = (userId, data) => request.post(`/user/updatePassword?userId=${userId}`, data)
+export const getAllInvites = (adminId) => request.get(`/admin-invite/getAllCode?adminId=${adminId}`) 
+export const createCode = (adminId) => request.post(`/admin-invite/create-invite?adminId=${adminId}`)

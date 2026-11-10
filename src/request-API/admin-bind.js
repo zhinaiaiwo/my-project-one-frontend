@@ -5,3 +5,4 @@ export const getAdminAndStatus = (id) => request.get("/admin-bind/getAdminAndSta
 export const cancelBindAdmin = (userId) => request.post(`/admin-bind/cancelBindAdmin?userId=${userId}`)
 export const getUserBindSatus = (data, adminId) => request.post(`/admin-bind/getBindUsers?adminId=${adminId}`, data)
 export const getUserS = (data, adminId) => request.post(`/admin-bind/getUserS?adminId=${adminId}`, data)
+export const getAdminBindUser = (adminId) => request.get(`/admin-bind/getAdminBindUser?adminId=${adminId}`)
