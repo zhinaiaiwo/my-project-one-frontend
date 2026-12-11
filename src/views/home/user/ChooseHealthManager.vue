@@ -47,23 +47,33 @@ const admin = ref({
 
 
 const getAdmin = async () => {
-
     try {
-        // 从后端获取管理员和状态
-        console.log("获取管理员和状态")
-        let re = await getAdminAndStatus(userInfo.useInfo.id)
-        console.log("获取管理员和状态成功，re = ", re)
+        const re = await getAdminAndStatus(userInfo.useInfo.id)
         admin.value = re
         user.value.admin = admin.value.id
-        console.log("admin.value = ", admin.value)
-        console.log("user.value.admin = ", user.value.admin)
     } catch (e) {
-        console.log("获取管理员和状态失败，请重试")
+        // 没有选择过管理员
+        admin.value = { id: null, name: '', avatar: '', phone: '', mail: '', review: '' }
+        user.value.admin = null
     }
 }
 
 
 const admins = ref([])
+
+// 记录加载失败的头像，失败时回退到本地默认图片
+const brokenAvatars = ref(new Set())
+const avatarSrc = (admin) => {
+    if (!admin) return temp
+    if (brokenAvatars.value.has(admin.id)) return temp
+    return admin.avatar || temp
+}
+const handleAvatarError = (admin) => {
+    if (!admin?.id) return
+    const next = new Set(brokenAvatars.value)
+    next.add(admin.id)
+    brokenAvatars.value = next
+}
 
 const getAdmins = async () => {
 
@@ -85,27 +95,16 @@ const getAdmins = async () => {
 const msg = ref([])
 
 const getMsg = async () => {
-    console.log("admin.value.review = ", admin.value.review)
-    console.log("user.value.admin = ", user.value.admin)
-    console.log("true or fales (user.value.admin) = ", user.value.admin != null)
-    console.log("true or fales (admin.value.review) = ", admin.value.review === 'AGREED')
     if (user.value.admin != null && admin.value.review === 'AGREED') {
-        // 如果用户已经选择了管理员，并且管理员状态是等待通过，则获取建议列表
         try {
-            // 从后端获取建议列表
-            console.log("获取建议列表")
-            console.log("userInfo.value.id = ", userInfo.useInfo.id)
-            console.log("admin.value.id = ", admin.value.id)
-            // todo 获取信息列表，还没写
-            let re = await getMsgList(userInfo.useInfo.id, admin.value.id)
-            console.log("获取建议列表成功，re = ", re)
-            msg.value = re
+            const re = await getMsgList(userInfo.useInfo.id, admin.value.id)
+            msg.value = re || []
         } catch (e) {
-            console.log("e = ", e)
-            console.log("获取建议列表失败，请重试")
+            console.log("获取建议列表失败", e)
         }
+    } else {
+        msg.value = []
     }
-    return 
 }
 
 const status = {
@@ -129,82 +128,57 @@ const handleCardClick = (admin) => {
 }
 
 
-const pageUp = () => {
-    user.value.admin = 1
-}
-
-const pageUpF = () => {
-    user.value.admin = null
-}
-
 const search = async () => {
-    // 查询输入的管理员用户 （AdminName）
-    console.log(AdminName.value)
-
     try {
-        // 后端根据 AdminName 查询管理员列表
-        let re = await getAdminListByName(AdminName.value)
-
-        console.log('后端返回的管理员列表 re = ', re)
-        admins.value = re
-
+        const re = await getAdminListByName(AdminName.value)
+        admins.value = re || []
     } catch (e) {
         ElMessage.error('查询管理员失败，请稍后重试')
     }
-
 }
 
 const Admincommint = async (adminId) => {
-    // 提交选择管理员的 ID， （目前是提交 ID， 后续可能更改 ）
-    console.log(adminId)
     dialogVisible.value = false
 
     try {
-        // 后端提交选择的管理员 ID
-        console.log("adminId = ",adminId)
-        console.log("userId = ", userInfo.useInfo.id)
-        let re = await commitAdminId(adminId, userInfo.useInfo.id)
+        const re = await commitAdminId(adminId, userInfo.useInfo.id)
         user.value.admin = adminId
-        console.log('后端返回的选择管理员结果 re = ', re)
-        ElMessage.success('提交选择管理员成功')
+        ElMessage.success(re || '提交选择管理员成功')
+        await getAdmin()
+        await getMsg()
     } catch (e) {
-        console.log("e = ", e)
-        ElMessage.error('提交选择管理员失败，请稍后重试')
+        console.log("提交选择管理员失败", e)
     }
-
-    // 测试， 后续这个会改为重新查询一次 user
-    
 }
 
 const cancel = async () => {
-    // 解除绑定，并返回选择界面
-    console.log("解除绑定状态")
-
-    try {
-        // 后端解除绑定
-        let re = await cancelBindAdmin(userInfo.useInfo.id)
-
-        console.log('后端返回的解除绑定结果 re = ', re)
-        ElMessage.success('解除绑定成功')
+    // 已拒绝 / 已解除的记录不需要调用接口，直接回到选择界面
+    if (admin.value.review === 'DECLINED' || admin.value.review === 'LIFTED') {
         user.value.admin = null
-    }catch (e) {
-        ElMessage.error('解除绑定失败，请重试')
+        admin.value = { id: null, name: '', avatar: '', phone: '', mail: '', review: '' }
+        msg.value = []
+        return
     }
 
+    try {
+        const re = await cancelBindAdmin(userInfo.useInfo.id)
+        ElMessage.success(re || '解除绑定成功')
+        user.value.admin = null
+        admin.value = { id: null, name: '', avatar: '', phone: '', mail: '', review: '' }
+        msg.value = []
+    } catch (e) {
+        console.log('解除绑定失败', e)
+    }
 }
 
 const repeat = async (adminId) => {
-    // 重新提交一次申请
-    console.log(adminId)
-
     try {
-        // 后端重新提交申请
-        let re = await commitAdminId(adminId, userInfo.value.id)
-
-        console.log('后端返回的重新提交申请结果 re = ', re)
-        ElMessage.success('重新提交申请成功')
+        const re = await commitAdminId(adminId, userInfo.useInfo.id)
+        ElMessage.success(re || '重新提交申请成功')
+        await getAdmin()
+        await getMsg()
     } catch (e) {
-        ElMessage.error('重新提交申请失败，请稍后重试')
+        console.log("重新提交申请失败", e)
     }
 }
 
@@ -239,7 +213,7 @@ onMounted(async () => {
                 <h2 style="margin: 20px;" v-else>不通过，请重新选这或申请</h2>
                 <el-descriptions direction="vertical" border style="margin-top: 20px">
                     <el-descriptions-item :rowspan="3" :width="140" label="照片" align="center">
-                        <el-image style="width: 100px; height: 100px" :src=admin.avatar />
+                        <el-image style="width: 100px; height: 100px" :src="admin.avatar || temp" />
                     </el-descriptions-item>
                     <el-descriptions-item label="姓名">{{ admin.name }}</el-descriptions-item>
                     <el-descriptions-item label="手机">{{ admin.phone }}</el-descriptions-item>
@@ -264,16 +238,15 @@ onMounted(async () => {
                     </el-descriptions-item>
 
                     <el-descriptions-item label="提供的建议" v-if="admin.review === 'AGREED'">
-                        <el-empty description="现在还没有任何建议" v-if="msg == null" />
+                        <el-empty description="现在还没有任何建议" v-if="msg.length === 0" />
 
 
-                        <el-table :data="msg">
-                            <!-- <el-table-column fixed prop="date" label="Date" width="150" /> -->
-                            <el-table-column fixd prop="title" label="标题" width="200" />
+                        <el-table :data="msg" v-else>
+                            <el-table-column prop="title" label="标题" width="200" />
                             <el-table-column prop="receivedTime" label="接收时间" width="400" />
                             <el-table-column label="状态" width="200">
                                 <template #default="{ row }">
-                                    {{ status[row.status] }}
+                                    {{ status[row.status] || '未知' }}
                                 </template>
                             </el-table-column>
 
@@ -308,14 +281,15 @@ onMounted(async () => {
 
 
 
-                <div class="body-container">
+                <div class="body-container" v-if="admins.length > 0">
 
                     <!-- 管理员卡片 -->
                     <div class="admin-card" v-for="admin in admins" :key="admin.id" @click="handleCardClick(admin)">
 
                         <!-- img 框 -->
                         <div class="img-box">
-                            <img :src="admin.avatar" alt="avatar" style="width: 120px; height: 160px;">
+                            <img class="admin-photo" :src="avatarSrc(admin)" :alt="`${admin.name}的头像`"
+                                @error="handleAvatarError(admin)" />
                         </div>
 
                         <!-- name -->
@@ -323,6 +297,7 @@ onMounted(async () => {
                     </div>
 
                 </div>
+                <el-empty v-else description="暂无可选管理员" />
 
 
             </div>
@@ -330,8 +305,8 @@ onMounted(async () => {
             <!-- 弹窗部分 -->
             <el-dialog v-model="dialogVisible" title="管理员详情" width="300px" center>
                 <div v-if="selectedAdmin" style="text-align: center;">
-                    <img :src="selectedAdmin.avatar"
-                        style="width: 150px; height: 150px; object-fit: cover; margin-bottom: 15px;" />
+                    <img class="detail-photo" :src="avatarSrc(selectedAdmin)"
+                        :alt="`${selectedAdmin.name}的头像`" @error="handleAvatarError(selectedAdmin)" />
                     <p style="font-size: 16px; font-weight: bold;">姓名：{{ selectedAdmin.name }}</p>
                     <p style="font-size: 16px; font-weight: bold;">电话：{{ selectedAdmin.phone }}</p>
                 </div>
@@ -430,22 +405,39 @@ onMounted(async () => {
 
             .img-box {
                 border: 1px solid #666;
+                border-radius: 6px;
                 width: 120px;
-                height: 120px;
+                height: 160px;
                 display: flex;
                 justify-content: center;
                 align-items: center;
                 overflow: hidden;
                 margin-bottom: 5px;
+                background: #f5f7fa;
 
-                img {
+                .admin-photo {
                     width: 100%;
                     height: 100%;
                     object-fit: cover;
+                    /* 证件照以人物头部为主，稍微偏上显示 */
+                    object-position: center top;
+                    display: block;
                 }
             }
 
         }
     }
+}
+
+/* 弹窗会被 teleport 到 body，样式需要放在 .MainPage 外面才能生效 */
+.detail-photo {
+    width: 160px;
+    height: 200px;
+    object-fit: cover;
+    object-position: center top;
+    border: 1px solid #ebeef5;
+    border-radius: 6px;
+    background: #f5f7fa;
+    margin-bottom: 15px;
 }
 </style>

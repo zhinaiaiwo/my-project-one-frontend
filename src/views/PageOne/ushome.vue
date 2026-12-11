@@ -4,8 +4,6 @@ import { useRouter, useRoute } from 'vue-router';
 import { UseTokenStores } from '@/stores/tokenSrores';
 import { useInfoStores } from '@/stores/UserInfoStores';
 
-import temp from '@/assets/temp.jpg'
-
 const router = useRouter();
 const route = useRoute();
 const token = UseTokenStores();
@@ -13,11 +11,7 @@ const userInfo = useInfoStores();
 
 
 const EnterHealthInformation = () => {
-    console.log("录入身体健康信息")
     router.push("enter-health-information")
-    console.log(info)
-    userInfo.setInfo(info.value)
-    console.log("useInfo =", userInfo.useInfo)
 }
 
 const HealthInformationDetails = () => {
@@ -54,23 +48,15 @@ const handleCommand = (command) => {
             router.push('UpdataPassword')
             break
         case 'logout':
-            token.setToken('')
-            userInfo.setInfo('')
-            console.log('token =', token.token)
-            console.log('useInfo = ', userInfo.useInfo)
+            token.clearTokens()
+            userInfo.removeInfo()
             router.replace('/login')
+            break
 
         default:
             break
     }
 }
-
-// 测试数据
-const info = ref({
-    Avatar: temp,
-    id: '1',
-    username: '点点点兔'
-})
 
 </script>
 
@@ -89,6 +75,7 @@ const info = ref({
                 </dl>
 
                 <div class="right-center">
+                    <span class="user-name">{{ userInfo.useInfo.username || '用户' }}</span>
 
                     <el-dropdown trigger="hover" @command="handleCommand" popper-append-to-body>
                         <template #default>
@@ -156,6 +143,12 @@ const info = ref({
                 .el-button-bg {
                     -webkit-text-fill-color: black;
                     outline: none;
+                }
+
+                .user-name {
+                    margin-right: 10px;
+                    color: #333;
+                    font-size: 14px;
                 }
             }
         }

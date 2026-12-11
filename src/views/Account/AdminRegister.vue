@@ -12,11 +12,11 @@ const router = useRouter()
 
 const registerForm = ref({
     email: '',
-    VerificationCode: '',  // 验证码
+    verificationCode: '',  // 验证码
     username: '',
     password: '',
-    InvitationCode: '',  // 邀请码
-    userType: 'ADMIN'  // 用户类型，默认为管理员
+    invitationCode: '',  // 邀请码
+    userType: 'admin'  // 用户类型，默认为管理员
 })
 
 const countM = ref(0)
@@ -40,6 +40,11 @@ onBeforeUnmount(() => {
 const getCode = async () => {
     // 获取验证码，并提示
     console.log('获取验证码 ', registerForm.value.email)
+    try {
+        await registerFormRef.value.validateField('email')
+    } catch (error) {
+        return
+    }
     // 调用方法更改倒计时
     timeSelectProps()
 
@@ -48,13 +53,11 @@ const getCode = async () => {
         let re = await getCdoeRegister(registerForm.value.email)
         console.log('后端返回的 re 是:', re)
 
-        // 如果 re 是 undefined，这里会直接跳过赋值
-        let msg = re?.data?.data || re?.data || '验证码发送成功'
+        let msg = re?.data?.data || re?.data || re || '验证码发送成功'
         ElMessage.success(msg)
 
     } catch (error) {
         console.error('请求发生严重错误:', error)
-        // ElMessage.error('获取验证码失败，请检查网络或控制台')
     }
 }
 
@@ -120,7 +123,7 @@ const rules = {
         { type: 'email', message: "请输入正确的邮箱", trigger: 'blur' },
     ],
 
-    VerificationCode: [
+    verificationCode: [
         { required: true, message: "请填写邮箱验证码", trigger: 'blur' },
     ],
 
@@ -129,7 +132,7 @@ const rules = {
         { validator: Password, trigger: 'blur' }
     ],
 
-    InvitationCode: [
+    invitationCode: [
         { required: true, message: "邀请码不能为空", trigger: 'blur' },
     ],
 
@@ -152,9 +155,9 @@ const rules = {
                     <el-input v-model="registerForm.email" placeholder="请输入邮箱" />
                 </el-form-item>
 
-                <el-form-item label="验证码：" prop="VerificationCode">
+                <el-form-item label="验证码：" prop="verificationCode">
                     <div class="code-col">
-                        <el-input v-model="registerForm.VerificationCode" placeholder="邮箱验证码" />
+                        <el-input v-model="registerForm.verificationCode" placeholder="邮箱验证码" />
                         <el-button :disabled="countM > 0" @click="getCode"> {{ countM > 0 ? `${countM} s` : '获取验证码' }}
                         </el-button>
                     </div>
@@ -165,8 +168,8 @@ const rules = {
                     <el-input v-model="registerForm.password" placeholder="请输入密码" show-password />
                 </el-form-item>
 
-                <el-form-item label="邀请码：" prop="InvitationCode">
-                    <el-input v-model="registerForm.InvitationCode" placeholder="输入管理员邀请码" :prefix-icon="Key" />
+                <el-form-item label="邀请码：" prop="invitationCode">
+                    <el-input v-model="registerForm.invitationCode" placeholder="输入管理员邀请码" :prefix-icon="Key" />
                 </el-form-item>
 
                 <el-form-item>

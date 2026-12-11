@@ -2,9 +2,13 @@
 import { ref } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { User, Promotion, Message, UserFilled } from '@element-plus/icons-vue'
+import { UseTokenStores } from '@/stores/tokenSrores'
+import { useInfoStores } from '@/stores/UserInfoStores'
 
 const route = useRoute()
 const router = useRouter()
+const tokenStore = UseTokenStores()
+const userInfo = useInfoStores()
 
 
 // 💡 修改1：初始值为空字符串，取消默认展开第一项
@@ -12,7 +16,8 @@ const activeName = ref('')
 // ========================================
 
 const adminlayout = () => {
-    console.log('退出 ···')
+    tokenStore.clearTokens()
+    userInfo.removeInfo()
     router.replace('/admin-login')
 }
 

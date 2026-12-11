@@ -2,7 +2,7 @@
 
 <script setup>
 
-import { reactive, ref, onMounted } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import { useInfoStores } from '@/stores/UserInfoStores'
 import { getUserProFile, updateUsers } from '@/request-API/Account.js'
 
@@ -10,6 +10,19 @@ import dayjs from 'dayjs'
 import { ElMessage } from 'element-plus'
 
 const useInfo = useInfoStores()
+
+const formRef = ref(null)
+const originalMail = ref('')
+
+const rules = {
+    mail: [
+        { required: true, message: '邮箱不能为空', trigger: 'blur' },
+        { type: 'email', message: '请输入正确的邮箱', trigger: ['blur', 'change'] },
+    ],
+}
+
+// 出生日期不能晚于今天
+const disabledFutureDate = (date) => date.getTime() > Date.now()
 
 // do not use same name with ref
 const user = ref({
@@ -29,7 +42,7 @@ const relationship = ref([
     { value: 'SPOUSE', label: '配偶' },
     { value: 'FATHER', label: '父亲' },
     { value: 'MOTHER', label: '母亲' },
-    { value: 'SOM', label: '儿子' },
+    { value: 'SON', label: '儿子' },
     { value: 'DAUGHTER', label: '女儿' },
     { value: 'SIBLINGS', label: '兄弟姐妹' },
     { value: 'FRIEND', label: '朋友' },
@@ -37,76 +50,106 @@ const relationship = ref([
 
 ])
 
+const loading = ref(false)
+const saving = ref(false)
+
 const getUserDeta = async () => {
-    await getUserProFile(useInfo.useInfo.id).then((res) => {
-        console.log("res = ", res)
-        if (res.emergency === null) {
+    if (!useInfo.useInfo.id) return
+    loading.value = true
+    try {
+        const res = await getUserProFile(useInfo.useInfo.id)
+        if (!res.emergency) {
             user.value = {
                 id: res.id,
                 name: res.name,
                 mail: res.mail,
-                gender: res.gender, // 性别
-                age: res.age, // 年龄
-                phone: res.phone,
-                dateOfBirth: res.dateOfBirth,   // 出生日期
-
-                emergency: { name: '', relationship: 'SPOUSE', phone: '', mail: '' },   // 应急联系人
+                gender: res.gender || '男',
+                age: res.age ?? null,
+                phone: res.phone || '',
+                dateOfBirth: res.dateOfBirth || null,
+                emergency: { name: '', relationship: 'SPOUSE', phone: '', mail: '' },
             }
-            console.log("user = ", user.value)
-        } else if (res.emergency != null) {
+        } else {
             user.value = res
         }
-    })
+        originalMail.value = res.mail || ''
+    } catch (e) {
+        console.log('读取个人资料失败', e)
+    } finally {
+        loading.value = false
+    }
 }
+
+// 选择出生日期后即时计算年龄，最终以后端计算为准
+watch(() => user.value.dateOfBirth, (value) => {
+    if (!value) {
+        user.value.age = null
+        return
+    }
+    const birth = dayjs(value)
+    const now = dayjs()
+    let age = now.year() - birth.year()
+    if (now.month() < birth.month() || (now.month() === birth.month() && now.date() < birth.date())) {
+        age--
+    }
+    user.value.age = age >= 0 ? age : null
+})
 
 
 const onSubmit = async () => {
-    console.log('submit!', user)
+    if (!user.value.id || !formRef.value) return
 
-    await updateUsers(user.value).then((res) => {
-        // location.reload()
-        console.log("res = ", res)
-        if (res.emergency === null) {
-            user.value = {
-                id: res.id,
-                name: res.name,
-                mail: res.mail,
-                gender: res.gender, // 性别
-                age: res.age, // 年龄
-                phone: res.phone,
-                dateOfBirth: res.dateOfBirth,   // 出生日期
+    try {
+        await formRef.value.validate()
+    } catch (e) {
+        return
+    }
 
-                emergency: { name: '', relationship: 'SPOUSE', phone: '', mail: '' },   // 应急联系人
-            }
-            console.log("user = ", user.value)
+    const emergency = user.value.emergency || { name: '', relationship: 'SPOUSE', phone: '', mail: '' }
+    if (emergency.name && !emergency.phone && !emergency.mail) {
+        ElMessage.warning('若想添加应急联系人，请至少填写电话或邮箱')
+        return
+    }
 
+    const mailChanged = (user.value.mail || '').trim().toLowerCase()
+        !== (originalMail.value || '').trim().toLowerCase()
 
-            if (user.value.emergency.name == '' && user.value.emergency.phone == '' && user.value.emergency.mail == '') {
-                console.log("草拟吗")
-                return
-            }
-
-            if (user.value.emergency.name == '' || (user.value.emergency.phone == '' && user.value.emergency.mail == '')) {
-                ElMessage.warning("若想添加应急联系人请完善应急联系人信息")
-                return
-            }
-
-        } else if (res.emergency != null) {
-            user.value = res
+    saving.value = true
+    try {
+        const res = await updateUsers({
+            id: user.value.id,
+            name: user.value.name,
+            mail: user.value.mail,
+            gender: user.value.gender,
+            phone: user.value.phone,
+            dateOfBirth: user.value.dateOfBirth || null,
+            emergency: {
+                name: emergency.name || '',
+                relationship: emergency.relationship || 'OTHER',
+                phone: emergency.phone || '',
+                mail: emergency.mail || '',
+            },
+        })
+        if (res) {
+            user.value = res.emergency
+                ? res
+                : { ...res, emergency: { name: '', relationship: 'SPOUSE', phone: '', mail: '' } }
         }
-    })
-
+        ElMessage.success(mailChanged
+            ? '个人信息已保存，邮箱已更新，下次登录请使用新邮箱'
+            : '个人信息已保存')
+        await getUserDeta()
+    } catch (e) {
+        console.log('保存个人资料失败', e)
+    } finally {
+        saving.value = false
+    }
 }
 
 const resetForm = async () => {
-    // formRef.value?.resetFields()
-    console.log('清空!')
     await getUserDeta()
-
+    formRef.value?.clearValidate()
 }
-
-
-const value1 = ref('')
 
 onMounted(async () => {
     console.log("useInfo = ", useInfo.useInfo)
@@ -117,11 +160,11 @@ onMounted(async () => {
 </script>
 
 <template>
-    <div class="component-center">
+    <div class="component-center" v-loading="loading">
 
         <h2 style="margin: 20px;">个人资料</h2>
 
-        <el-form :model="user" label-width="auto" style="max-width: 600px">
+        <el-form ref="formRef" :model="user" :rules="rules" label-width="auto" style="max-width: 600px">
 
             <el-divider>
                 <span>账号基本信息</span>
@@ -143,7 +186,7 @@ onMounted(async () => {
                 <el-col :span="12">
                     <el-form-item label="出生日期：">
                         <el-date-picker v-model="user.dateOfBirth" type="date" value-format="YYYY-MM-DD"
-                            placeholder="选择出生日期" size="default" />
+                            :disabled-date="disabledFutureDate" placeholder="选择出生日期" size="default" />
                     </el-form-item>
                 </el-col>
 
@@ -155,8 +198,11 @@ onMounted(async () => {
 
             </el-row>
 
-            <el-form-item label="邮箱：">
-                <el-input v-model="user.mail" placeholder="输入邮箱" />
+            <el-form-item label="邮箱：" prop="mail">
+                <div class="mail-field">
+                    <el-input v-model="user.mail" placeholder="输入邮箱" />
+                    <div class="form-tip">邮箱是登录账号，修改后请使用新邮箱登录</div>
+                </div>
             </el-form-item>
 
             <el-form-item label="手机">
@@ -189,7 +235,7 @@ onMounted(async () => {
 
             <div class="button-center">
                 <el-form-item>
-                    <el-button type="primary" @click="onSubmit">提交</el-button>
+                    <el-button type="primary" :loading="saving" @click="onSubmit">提交</el-button>
                     <el-button @click="resetForm">取消</el-button>
                 </el-form-item>
             </div>
@@ -211,6 +257,18 @@ onMounted(async () => {
     .button-center {
         display: flex;
         justify-content: center;
+        width: 100%;
+    }
+
+    .form-tip {
+        width: 100%;
+        color: #909399;
+        font-size: 12px;
+        line-height: 1.5;
+        margin-top: 4px;
+    }
+
+    .mail-field {
         width: 100%;
     }
 }

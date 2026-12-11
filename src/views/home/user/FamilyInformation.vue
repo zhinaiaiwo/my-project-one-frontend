@@ -3,7 +3,7 @@
 <script setup>
 import { ref, onMounted, defineComponent, h } from 'vue'
 import { ElButton, ElMessage, ElMessageBox, ElOption, ElSelect } from 'element-plus'
-import { getFamilyUsersByUserId, createFamilyMe, JoinFamilyByCode, getFamilyDataByUserId, getNewFamilyInvitationCode, getFamilyInvitationCode, updateFamilyUserType } from '@/request-API/familyRequest.js'
+import { getFamilyUsersByUserId, createFamilyMe, JoinFamilyByCode, getFamilyDataByUserId, getNewFamilyInvitationCode, getFamilyInvitationCode, updateFamilyUserType, quitFamily, kickFamilyMember, dissolveFamily } from '@/request-API/familyRequest.js'
 import { useInfoStores } from '@/stores/UserInfoStores.js'
 
 const useInfo = useInfoStores()
@@ -22,11 +22,12 @@ const family = ref(
 )
 
 const getFamilyUsers = async () => {
-    // 获取家庭成员信息
-    // 这里模拟从后端获取数据
-    let re = await getFamilyUsersByUserId(useInfo.useInfo.id)
-    console.log('获取家庭成员信息', re)
-    family.value = re
+    try {
+        const re = await getFamilyUsersByUserId(useInfo.useInfo.id)
+        family.value = re || []
+    } catch (e) {
+        family.value = []
+    }
 }
 
 const typeMap = {
@@ -35,45 +36,36 @@ const typeMap = {
     "WARD": '被监护人'
 }
 
-const familyUser = ref({
-    1: '张三',
-    2: '李四',
-    3: '王五',
-    4: '老六',
-    5: '孙七',
-})
-
 console.log(user.value.familyId)
 
 const PopupJoin = ref(false)
 const PonupCreate = ref(false)
+const joinCode = ref('')
 
 const InvitationCode = ref()
 
-const getNewCode = () => {
+const getNewCode = async (silent = false) => {
     // 获取更新邀请码
-    // InvitationCode.value = 'GBFDH9'
     try {
-        getNewFamilyInvitationCode(useInfo.useInfo.id).then((res) => {
-            console.log('获取邀请码', res)
-            console.log('获取邀请码', res)
-            InvitationCode.value = res
-        })
+        const res = await getNewFamilyInvitationCode(useInfo.useInfo.id)
+        InvitationCode.value = res
+        if (!silent) {
+            ElMessage.success('邀请码已刷新')
+        }
     } catch (e) {
         console.log('获取邀请码失败', e)
     }
-
 }
 const getCode = async () => {
     // 获取旧邀请码
     try {
-        await getFamilyInvitationCode(useInfo.useInfo.id).then((res) => {
-            console.log('获取邀请码', res)
-            console.log('获取邀请码', res)
+        const res = await getFamilyInvitationCode(useInfo.useInfo.id)
+        if (res) {
             InvitationCode.value = res
-        })
-        console.log('获取旧邀请码')
-        console.log('InvitationCode = ', InvitationCode.value)
+        } else if (user.value.familyType !== 'WARD') {
+            // Redis 中的邀请码已过期（如服务重启），静默刷新一个
+            await getNewCode(true)
+        }
     } catch (e) {
         console.log('获取邀请码失败', e)
     }
@@ -82,20 +74,30 @@ const getCode = async () => {
 
 const updateUser = async () => {
     // 更新用户信息
-    console.log('更新用户信息')
-    console.log('useInfo.Id = ', useInfo.useInfo.id)
-    let re = await getFamilyDataByUserId(useInfo.useInfo.id)
-    console.log('更新用户信息', re)
-    user.value = {
-        familyId: re.familyId,
-        familyName: re.familyName,
-        familyType: re.familyType,
-        familyUserLength: re.familyUserLength
+    try {
+        const re = await getFamilyDataByUserId(useInfo.useInfo.id)
+        user.value = {
+            familyId: re.familyId,
+            familyName: re.familyName,
+            familyType: re.familyType,
+            familyUserLength: re.familyUserLength,
+        }
+    } catch (e) {
+        // 没有加入家庭时后端会返回业务错误，这里回到未加入状态
+        user.value = {
+            familyId: null,
+            familyName: '',
+            familyType: null,
+            familyUserLength: null,
+        }
     }
-
 }
 
 const copyCode = async () => {
+    if (!InvitationCode.value) {
+        ElMessage.warning('邀请码为空，请先点击刷新')
+        return
+    }
     try {
         await navigator.clipboard.writeText(InvitationCode.value)
         ElMessage.success('复制成功')
@@ -118,57 +120,47 @@ const familyDatails = ref({
 
 const joinFamily = async (code) => {
     // 加入家庭
-
-    console.log('加入家庭')
-    // InvitationCode.value = ''
+    if (!code) {
+        ElMessage.warning('请输入邀请码')
+        return
+    }
     try {
         PopupJoin.value = false
-        let re = await JoinFamilyByCode(code, useInfo.useInfo.id)
-        console.log('加入家庭成功', re)
-        ElMessage.success(re ? re : '加入家庭成功')
-        InvitationCode.value = ''
-
+        const re = await JoinFamilyByCode(code, useInfo.useInfo.id)
+        ElMessage.success(re || '加入家庭成功')
+        joinCode.value = ''
+        await refreshAll()
     } catch (e) {
         PopupJoin.value = false
         console.log('加入家庭失败', e)
-        ElMessage.error('加入家庭失败，请重试')
     }
-
-
 }
 
 const createFamily = async () => {
     // 创建家庭
-    console.log('创建家庭')
+    const name = (familyDatails.value.name || '').trim()
+    if (!name) {
+        ElMessage.warning('请输入家庭名称')
+        return
+    }
     familyDatails.value.createUser = useInfo.useInfo.id
     try {
-        console.log('创建家庭, familyDatails =', familyDatails.value)
-        let re = await createFamilyMe(familyDatails.value)
+        const re = await createFamilyMe({ name, createUser: useInfo.useInfo.id })
 
-        // 更新user的家庭信息
         user.value = {
-            familyId: re.data.familyId,
-            familyName: re.data.familyName,
-            familyType: re.data.familyType,
-            familyUserLength: re.data.familyUserLength
+            familyId: re.familyId,
+            familyName: re.familyName,
+            familyType: re.familyType,
+            familyUserLength: re.familyUserLength,
         }
 
-        console.log('创建家庭成功', re)
-        familyDatails.value = {
-            name: '',
-            createUser: '',
-        }
+        familyDatails.value = { name: '', createUser: '' }
         ElMessage.success('创建家庭成功')
         PonupCreate.value = false
-
+        await refreshAll()
     } catch (e) {
         console.log('创建家庭失败', e)
         PonupCreate.value = false
-        familyDatails.value = {
-            name: '',
-            createUser: '',
-        }
-        ElMessage.error('创建家庭失败，请重试')
     }
 }
 
@@ -190,7 +182,6 @@ const typeMapMenu = [
 
 
 const update = async (u) => {
-    // TODO 更新成员信息
     // 弹窗，更改类型
     if (u.type === 'CREATOR') {
         ElMessage.error('创建人不需要修改')
@@ -246,10 +237,8 @@ const update = async (u) => {
             },
         })
 
-        // TODO 在这里调用后端接口更新
-        console.log('更改成员类型为:', selected.value)
+        // 调用后端接口更新
         if (selected.value === u.type) {
-            // ElMessage.error('请选择成员类型')
             return
         }
 
@@ -271,29 +260,95 @@ const update = async (u) => {
 
 
 const Remove = async (u) => {
-    // TODO 踢出成员
-
-    if (u.type == 'CREATOR') {
+    if (u.type === 'CREATOR') {
         ElMessage.error('创建人不可被踢出')
         return
+    }
+
+    try {
+        await ElMessageBox.confirm(
+            `确定把「${u.name}」移出家庭吗？`,
+            '移除成员',
+            { confirmButtonText: '确定', cancelButtonText: '取消', type: 'warning' }
+        )
+    } catch (e) {
+        return
+    }
+
+    try {
+        const message = await kickFamilyMember(u.id)
+        ElMessage.success(message || '已移除成员')
+        await refreshAll()
+    } catch (e) {
+        console.log('移除成员失败', e)
+    }
+}
+
+const quit = async () => {
+    try {
+        await ElMessageBox.confirm(
+            user.value.familyType === 'CREATOR'
+                ? '解散家庭后会删除家庭信息，确定继续吗？'
+                : '确定退出当前家庭吗？',
+            '退出家庭',
+            { confirmButtonText: '确定', cancelButtonText: '取消', type: 'warning' }
+        )
+    } catch (e) {
+        return
+    }
+
+    try {
+        const message = await quitFamily(useInfo.useInfo.id)
+        ElMessage.success(message || '已退出家庭')
+        await refreshAll()
+    } catch (e) {
+        console.log('退出家庭失败', e)
+    }
+}
+
+const dissolve = async () => {
+    try {
+        await ElMessageBox.confirm('解散家庭后无法恢复，确定继续吗？', '解散家庭', {
+            confirmButtonText: '确定',
+            cancelButtonText: '取消',
+            type: 'warning',
+        })
+    } catch (e) {
+        return
+    }
+
+    try {
+        const message = await dissolveFamily()
+        ElMessage.success(message || '家庭已解散')
+        await refreshAll()
+    } catch (e) {
+        console.log('解散家庭失败', e)
+    }
+}
+
+const inviteDialogVisible = ref(false)
+const openInvite = async () => {
+    if (!InvitationCode.value) {
+        await getCode()
+    }
+    if (!InvitationCode.value) {
+        await getNewCode()
+    }
+    inviteDialogVisible.value = true
+}
+
+const refreshAll = async () => {
+    await updateUser()
+    if (user.value.familyId != null) {
+        await Promise.all([getFamilyUsers(), getCode()])
+    } else {
+        family.value = []
+        InvitationCode.value = ''
     }
 }
 
 onMounted(async () => {
-    console.log("userInfo = ", useInfo.useInfo)
-    console.log("userId = ", useInfo.useInfo.id)
-    // 获取家庭成员信
-    console.log("updateUser()")
-    await updateUser()
-
-    if (user.value.familyId != null) {
-        console.log("获取旧的邀请码")
-        await getCode()
-    }
-
-    console.log("getFamilyUsers()")
-    await getFamilyUsers()
-    console.log("user = ", user.value)
+    await refreshAll()
 })
 
 </script>
@@ -307,7 +362,7 @@ onMounted(async () => {
             <el-divider />
             <div class="FamilyOperation">
                 <span>选择家庭操作：</span>
-                <el-button type="success" @click="PopupJoin = true, InvitationCode = ''">加入家庭</el-button>
+                <el-button type="success" @click="PopupJoin = true; joinCode = ''">加入家庭</el-button>
                 <el-button type="success" @click="PonupCreate = true">创建家庭</el-button>
             </div>
         </div>
@@ -317,24 +372,29 @@ onMounted(async () => {
             <div class="userfamily" v-if="user.familyType != 'WARD'">
                 <span>选择家庭操作：</span>
                 <el-button v-if="user.familyType === 'CREATOR' || user.familyType === 'GUARDIAN'"
-                    type="primary">邀请加入</el-button>
+                    type="primary" @click="openInvite">邀请加入</el-button>
                 <el-button v-if="user.familyType === 'CREATOR' && user.familyUserLength === 1"
-                    type="danger">解散家庭</el-button>
+                    type="danger" @click="dissolve">解散家庭</el-button>
                 <el-popover content="需要家庭只有自己时方可解散。" placement="top">
                     <template #reference>
                         <el-button v-if="user.familyType === 'CREATOR' && user.familyUserLength != 1" type="danger"
                             disabled>解散家庭</el-button>
                     </template>
                 </el-popover>
-                <el-button v-if="user.familyType === 'GUARDIAN'" type="danger">退出家庭</el-button>
+                <el-button v-if="user.familyType === 'GUARDIAN'" type="danger" @click="quit">退出家庭</el-button>
+            </div>
+            <div class="userfamily" v-else>
+                <span>选择家庭操作：</span>
+                <el-button type="danger" @click="quit">退出家庭</el-button>
             </div>
 
             <el-divider />
 
             <div v-if="InvitationCode != null && user.familyType != 'WARD'" class="sp-jian">
-                <span>邀请码：</span> <el-input v-model="InvitationCode" style="width: 240px" disabled />
+                <span>邀请码：</span> <el-input v-model="InvitationCode" style="width: 240px" disabled
+                    placeholder="邀请码已失效，请点击刷新" />
                 <el-button type="primary" @click="copyCode">复制</el-button>
-                <el-button type="primary" @click="getNewCode">刷新</el-button>
+                <el-button type="primary" @click="getNewCode()">刷新</el-button>
             </div>
 
             <h2 style="margin: 20px;">家庭成员信息</h2>
@@ -348,15 +408,18 @@ onMounted(async () => {
                 </el-table-column>
                 <el-table-column label="邀请人">
                     <template #default="{ row }">
-                        {{ familyUser[row.inviter] }}
+                        {{ row.type === 'CREATOR' ? '—' : (row.inviterName || '—') }}
                     </template>
                 </el-table-column>
                 <el-table-column prop="joinTime" label="加入时间" />
                 <el-table-column fixed="right" label="操作" align="center"
                     v-if="user.familyType === 'CREATOR' || user.familyType === 'GUARDIAN'">
                     <template #default="{ row }">
-                        <el-button type="primary" @click="update(row)">编辑信息</el-button>
-                        <el-button type="danger" @click="Remove(row)">踢出成员</el-button>
+                        <template v-if="row.type !== 'CREATOR'">
+                            <el-button type="primary" @click="update(row)">编辑信息</el-button>
+                            <el-button type="danger" @click="Remove(row)">踢出成员</el-button>
+                        </template>
+                        <span v-else>—</span>
                     </template>
                 </el-table-column>
             </el-table>
@@ -368,15 +431,27 @@ onMounted(async () => {
         <!-- 加入家庭弹窗 -->
         <div class='invite-row'>
             <span>输入邀请码：</span>
-            <!-- <input/> -->
-            <el-input v-model="InvitationCode" autocomplete="off" />
+            <el-input v-model="joinCode" autocomplete="off" />
         </div>
 
         <template #footer>
-            <el-button @click="PopupJoin = false, InvitationCode = ''">取消</el-button>
-            <el-button type="primary" @click="joinFamily(InvitationCode)">
+            <el-button @click="PopupJoin = false; joinCode = ''">取消</el-button>
+            <el-button type="primary" @click="joinFamily(joinCode)">
                 加入
             </el-button>
+        </template>
+    </el-dialog>
+
+    <el-dialog v-model="inviteDialogVisible" title="邀请家人加入" width="420px">
+        <div class="invite-row">
+            <span>家庭邀请码：</span>
+            <el-input v-model="InvitationCode" readonly />
+        </div>
+        <p class="invite-tip">把邀请码发给家人，对方在「家庭信息 - 加入家庭」中输入即可。邀请码 7 天内有效。</p>
+        <template #footer>
+            <el-button @click="inviteDialogVisible = false">关闭</el-button>
+            <el-button @click="getNewCode">刷新邀请码</el-button>
+            <el-button type="primary" @click="copyCode">复制邀请码</el-button>
         </template>
     </el-dialog>
 
@@ -470,6 +545,13 @@ code {
         white-space: nowrap;
         /* 文字不换行 */
     }
+}
+
+.invite-tip {
+    margin-top: 12px;
+    color: #909399;
+    font-size: 13px;
+    line-height: 1.6;
 }
 </style>
 

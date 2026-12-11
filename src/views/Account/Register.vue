@@ -11,10 +11,10 @@ const router = useRouter()
 
 const registerForm = ref({
     email: '',
-    VerificationCode: '',
+    verificationCode: '',
     username: '',
     password: '',
-    userType: 'USER'  // 用户类型，默认为普通用户
+    userType: 'user'  // 用户类型，默认为普通用户
 })
 
 const countM = ref(0)
@@ -38,6 +38,11 @@ onBeforeUnmount(() => {
 const getCode = async () => {
     // 获取验证码，并提示
     console.log('获取验证码')
+    try {
+        await registerFormRef.value.validateField('email')
+    } catch (error) {
+        return
+    }
     // 调用方法更改倒计时
     timeSelectProps()
 
@@ -46,13 +51,11 @@ const getCode = async () => {
         let re = await getCdoeRegister(registerForm.value.email)
         console.log('后端返回的 re 是:', re)
 
-        // 如果 re 是 undefined，这里会直接跳过赋值
-        let msg = re?.data?.data || re?.data || '验证码发送成功'
+        let msg = re?.data?.data || re?.data || re || '验证码发送成功'
         ElMessage.success(msg)
 
     } catch (error) {
         console.error('请求发生严重错误:', error)
-        // ElMessage.error('获取验证码失败，请检查网络或控制台')
     }
 }
 
@@ -76,9 +79,10 @@ const UseRegister = async () => {
         // 4. 在这里写你的 Axios 请求发送给后端
         // await axios.post('/api/register', registerForm)
         let resp = await userRegister(registerForm.value)
+        console.log('注册返回', resp)
 
-        // 5. 成功后提示并跳转（假设你引入了 ElMessage）
-        ElMessage.success('注册成功')
+        // 5. 成功后提示并跳转
+        ElMessage.success('注册成功，请登录')
         router.push('/login')
 
     } catch (error) {
@@ -119,7 +123,7 @@ const rules = {
         { type: 'email', message: "请输入正确的邮箱", trigger: 'blur' },
     ],
 
-    VerificationCode: [
+    verificationCode: [
         { required: true, message: "请填写邮箱验证码", trigger: 'blur' },
     ],
 
@@ -127,11 +131,6 @@ const rules = {
         { required: true, message: "密码不能为空", trigger: 'blur' },
         { validator: Password, trigger: 'blur' }
     ],
-
-    InvitationCode: [
-        { required: true, message: "验证码不能为空", trigger: 'blur' },
-    ],
-
 }
 
 
@@ -152,9 +151,9 @@ const rules = {
                     <el-input v-model="registerForm.email" placeholder="请输入邮箱" />
                 </el-form-item>
 
-                <el-form-item label="验证码：" prop="VerificationCode">
+                <el-form-item label="验证码：" prop="verificationCode">
                     <div class="code-col">
-                        <el-input v-model="registerForm.VerificationCode" placeholder="邮箱验证码" />
+                        <el-input v-model="registerForm.verificationCode" placeholder="邮箱验证码" />
                         <el-button :disabled="countM > 0" @click="getCode"> {{ countM > 0 ? `${countM} s` : '获取验证码' }}
                         </el-button>
                     </div>

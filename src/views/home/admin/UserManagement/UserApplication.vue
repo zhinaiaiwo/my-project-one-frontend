@@ -2,8 +2,9 @@
 
 <script setup>
 import { ref, onMounted } from 'vue';
+import { ElMessage, ElMessageBox } from 'element-plus';
 import { useInfoStores } from '@/stores/UserInfoStores';
-import { getUserBindSatus } from '@/request-API/admin-bind.js'
+import { getUserBindSatus, auditBind } from '@/request-API/admin-bind.js'
 
 const userInfo = useInfoStores()
 
@@ -37,6 +38,26 @@ const statusMap = ref({
     'AGREED': { value: "已同意", type: "success" },
     'LIFTED': { value: "已解除", type: "info" },
 })
+
+const handleAudit = async (row, agree) => {
+    try {
+        await ElMessageBox.confirm(
+            agree ? `确定同意 ${row.username} 的绑定申请吗？` : `确定拒绝 ${row.username} 的绑定申请吗？`,
+            '审批确认',
+            { confirmButtonText: '确定', cancelButtonText: '取消', type: 'warning' }
+        )
+    } catch (e) {
+        return
+    }
+
+    try {
+        const message = await auditBind(row.id, agree)
+        ElMessage.success(message || '操作成功')
+        await getUserSatus()
+    } catch (e) {
+        console.log('审批失败', e)
+    }
+}
 
 
 // const onSubmitSearch = async () => {
@@ -96,8 +117,8 @@ onMounted(async () => {
             <el-table-column label="操作" min-width="100" align="center">
                 <template #default="{ row }">
                     <div v-if="row.status === 'WAITING'">
-                        <el-button type="success">同意</el-button>
-                        <el-button type="danger">拒绝</el-button>
+                        <el-button type="success" @click="handleAudit(row, true)">同意</el-button>
+                        <el-button type="danger" @click="handleAudit(row, false)">拒绝</el-button>
                     </div>
                 </template>
             </el-table-column>

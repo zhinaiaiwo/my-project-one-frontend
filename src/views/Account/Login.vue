@@ -7,9 +7,11 @@ import { ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
 import { UserLogin, getCodeBack } from '@/request-API/Account.js'
 import { useInfoStores } from '@/stores/UserInfoStores.js'
+import { UseTokenStores } from '@/stores/tokenSrores.js'
 
 const router = useRouter()
 const infoStore = useInfoStores()
+const tokenStore = UseTokenStores()
 
 // 验证码倒计时
 const countM = ref(0)
@@ -94,12 +96,20 @@ const Login = async () => {
         const rs = await UserLogin(loginForm.value)
         console.log("userLogin = ", rs)
 
-        // 建议加上成功的逻辑，比如：
+        if (!rs?.accessToken) {
+            ElMessage.error('登录失败：服务端未返回登录凭证')
+            return
+        }
+
+        // 保存 token 与用户信息
+        tokenStore.setTokens(rs.accessToken, rs.refreshToken)
+        infoStore.setInfo({
+            id: rs.id,
+            username: rs.username,
+            avatar: rs.avatar,
+            type: rs.type,
+        })
         ElMessage.success('登录成功')
-        infoStore.setInfo(rs) // 将用户信息存入 Pinia
-        console.log("userInfo = ", infoStore.useInfo)
-        // 登录成功后跳转到首页
-        // router.push('/')
         router.replace("/")
 
     } catch (error) {

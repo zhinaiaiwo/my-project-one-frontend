@@ -1,25 +1,34 @@
-// 后续更改为后端直接修改 Cookie，就可以弃用 token 了
+import { computed, ref } from 'vue'
+import { defineStore } from 'pinia'
 
-import { ref } from "vue";
-import { defineStore } from "pinia"
+/**
+ * 登录 token 存储（持久化到 localStorage）。
+ * accessToken 用于请求头，refreshToken 用于 accessToken 过期后换取新 token。
+ */
+export const UseTokenStores = defineStore('token', () => {
+    const accessToken = ref('')
+    const refreshToken = ref('')
+    const isLoggedIn = computed(() => !!accessToken.value)
 
-export const UseTokenStores = defineStore("token", () => {
-
-    const token = ref('')
-
-    const setToken = (NewTken) => {
-        token.value = NewTken
+    const setTokens = (access, refresh) => {
+        accessToken.value = access || ''
+        if (refresh !== undefined && refresh !== null && refresh !== '') {
+            refreshToken.value = refresh
+        }
     }
 
-    const RemoveToken = () => {
-        token.value = ''
+    const clearTokens = () => {
+        accessToken.value = ''
+        refreshToken.value = ''
     }
 
     return {
-        token, setToken, RemoveToken
+        accessToken,
+        refreshToken,
+        isLoggedIn,
+        setTokens,
+        clearTokens,
     }
 }, {
     persist: true,
 })
-
-// 临时用，可能不用

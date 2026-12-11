@@ -8,9 +8,15 @@ import { ProEditorElementPlus } from 'tiptap-vue-pro-element-plus';
 import 'tiptap-vue-pro-element-plus/style.css';
 import { useInfoStores } from '@/stores/UserInfoStores';
 import { ref, onMounted } from 'vue';
+import { useRoute } from 'vue-router';
 import { ElMessage } from 'element-plus';
+import DOMPurify from 'dompurify';
 
 const userInfo = useInfoStores()
+const route = useRoute()
+
+const sanitize = (html) => DOMPurify.sanitize(html || '')
+const statusOf = (status) => SuggestionStatus.value[status] || { value: '未知', type: 'info' }
 
 const toolbar = [
     ['undo', 'redo'],
@@ -24,11 +30,7 @@ const toolbar = [
     ['link', 'table', 'hr'],
 ];
 
-const AdminUser = ref([
-    // { id: 1, username: '张三' },
-    // { id: 2, username: '李四' },
-    // todo 后续邮箱部分作为分辨
-])
+const AdminUser = ref([])
 
 const getAdminUserS = async () => {
     await getAdminBindUser(userInfo.useInfo.id).then((res) => {
@@ -77,7 +79,8 @@ const onSubmit = async () => {
 
     await sendMessage(formData.value, userInfo.useInfo.id).then(async (res) => {
         ElMessage.success(res ? res : "发送成功")
-        // todo 调用获取消息列表接口
+        formDataIsNull()
+        await getListMsg()
     })
 
 }
@@ -124,6 +127,16 @@ onMounted(async () => {
     console.log("userInfo = ", userInfo.useInfo)
     await getAdminUserS()
     await getListMsg()
+
+    // 从「已绑定用户 - 提供健康建议」跳转过来时，自动选中对应用户
+    const presetUserId = Number(route.params.id)
+    if (presetUserId && route.name === 'Suggestion-Management') {
+        const preset = AdminUser.value.find(u => u.id === presetUserId)
+        if (preset) {
+            formData.value.username = preset.username
+            formData.value.userId = preset.id
+        }
+    }
 })
 
 </script>
@@ -177,14 +190,14 @@ onMounted(async () => {
             <el-table-column prop="SendTime" label="发送时间" show-overflow-tooltip />
             <el-table-column label="状态">
                 <template #default="{ row }">
-                    <el-tag :type=SuggestionStatus[row.status].type><span>{{ SuggestionStatus[row.status].value
-                    }}</span></el-tag>
+                    <el-tag :type="statusOf(row.status).type">
+                        <span>{{ statusOf(row.status).value }}</span>
+                    </el-tag>
                 </template>
             </el-table-column>
         </el-table>
 
 
-        <!-- todo 内容部分需要修改 -->
         <el-dialog v-model="detailVisible" title="建议详情" width="600px" @closed="handleDialogClosed">
             <el-descriptions v-if="currentRow" :column="1" border>
                 <el-descriptions-item label="接收用户">
@@ -196,16 +209,15 @@ onMounted(async () => {
                 <el-descriptions-item label="内容">
                     <!-- 内容可能很长，保留换行 -->
                     <div style="white-space: pre-wrap; word-break: break-all;">
-                        <!-- {{ currentRow.detail }} -->
-                        <div style="max-height: 30pc;" v-html="currentRow.detail"></div>
+                        <div style="max-height: 30pc; overflow-y: auto;" v-html="sanitize(currentRow.detail)"></div>
                     </div>
                 </el-descriptions-item>
                 <el-descriptions-item label="发送时间">
                     {{ currentRow.SendTime }}
                 </el-descriptions-item>
                 <el-descriptions-item label="状态">
-                    <el-tag :type="SuggestionStatus[currentRow.status].type">
-                        {{ SuggestionStatus[currentRow.status].value }}
+                    <el-tag :type="statusOf(currentRow.status).type">
+                        {{ statusOf(currentRow.status).value }}
                     </el-tag>
                 </el-descriptions-item>
             </el-descriptions>

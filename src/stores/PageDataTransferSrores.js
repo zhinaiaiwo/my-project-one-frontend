@@ -1,18 +1,18 @@
-// 页面之间传输数据，如果不用可选这 路由 push(path:'', query: <{需要传的数据[键名: 键值]}>)
+// 页面之间传输数据，优先使用路由 query；这个 store 作为替代方案保留。
 
 import { ref } from "vue";
-import { defineStore } from "pinia"
+import { defineStore } from "pinia";
 
 export const PageDataStores = defineStore("UpPageData", () => {
 
     const data = ref('')
 
     const setData = (NewData) => {
-        token.value = NewData
+        data.value = NewData
     }
 
     const RemoveData = () => {
-        token.value = ''
+        data.value = ''
     }
 
     return {

@@ -1,25 +1,37 @@
-import { defineStore } from "pinia"
-import { ref } from "vue"
+import { defineStore } from 'pinia'
+import { ref } from 'vue'
 
-export const useInfoStores = defineStore("useInfo", () => {
+/**
+ * 当前登录用户信息。
+ * id / username / avatar / type（user | admin）
+ */
+export const useInfoStores = defineStore('userInfo', () => {
 
-    const useInfo = ref({
+    const emptyInfo = () => ({
         id: null,
         username: '',
-        Avatar: ''
+        avatar: '',
+        type: '',
     })
 
+    const useInfo = ref(emptyInfo())
+
     const setInfo = (info) => {
-        useInfo.value = info
+        if (!info) {
+            return
+        }
+        useInfo.value = { ...useInfo.value, ...info }
     }
 
     const removeInfo = () => {
-        useInfo.value = ''
+        useInfo.value = emptyInfo()
     }
 
     return {
-        useInfo, setInfo, removeInfo
+        useInfo,
+        setInfo,
+        removeInfo,
     }
 }, {
-    persist: true
+    persist: true,
 })

@@ -1,110 +1,95 @@
-<!-- 健康信息详情 -->
+<!-- 管理员查看某个用户的健康数据 -->
 
 <script setup>
 
 import { ref, onMounted, shallowRef } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { use } from 'echarts/core'
+import { ElMessage } from 'element-plus'
 import { CanvasRenderer } from 'echarts/renderers'
-import { LineChart, BarChart } from 'echarts/charts'
+import { LineChart } from 'echarts/charts'
 import { GridComponent, TooltipComponent, LegendComponent, TitleComponent } from 'echarts/components'
 import VChart from 'vue-echarts'
 
-use([CanvasRenderer, LineChart, BarChart, GridComponent, TooltipComponent, LegendComponent, TitleComponent])
-// use([CanvasRenderer, LineChart, BarChart])
+import { getHealthDataMonth } from '@/request-API/EnterHealth.js'
+import { getUserProFile } from '@/request-API/Account.js'
 
-const WeightValue = shallowRef({})                       // 体重图
-const BloodPressureValue = shallowRef({})                // 血压图
-const BloodSugarValue = shallowRef({})        // 血糖图
-const sleepTimeValue = shallowRef({})                    // 睡眠时长图
+use([CanvasRenderer, LineChart, GridComponent, TooltipComponent, LegendComponent, TitleComponent])
+
+const route = useRoute()
+const router = useRouter()
+
+const userId = Number(route.params.id)
+const userName = ref('')
+const loading = ref(false)
+
+const WeightValue = shallowRef({})
+const BloodPressureValue = shallowRef({})
+const BloodSugarValue = shallowRef({})
+const sleepTimeValue = shallowRef({})
 
 const BuildPicture = (title, xData, series) => ({
-    // title: { text: title, left: 'center' },
-    // tooltip: { trigger: 'axis' },
-    // xAxis: { type: 'category', data: xData },
-    // yAxis: { type: 'value' },
-    // series
-
-    title: {
-        text: title,
-        left: 'center',
-        textStyle: { fontSize: 16, color: '#333' } // 稍微调一下标题字号
-    },
-    tooltip: {
-        trigger: 'axis' // 鼠标悬浮显示当前数据的提示框
-    },
-    // 🌟 优化1：加上图例。如果 series 只有一条线，图例默认也会自动隐藏，不会突兀
-    legend: {
-        top: 'bottom', // 图例放在底部
-        data: series.map(item => item.name), // 自动提取 series 里的 name
-        selectedMode: false
-    },
-    // 🌟 优化2：控制图表绘图区域，防止标签被遮挡
-    grid: {
-        top: 50,      // 距离顶部，给 title 留空间
-        bottom: 50,   // 距离底部，给 legend 和 x轴留空间
-        left: '5%',
-        right: '5%',
-        containLabel: true // 确保坐标轴的标签不会溢出
-    },
-    xAxis: {
-        type: 'category',
-        data: xData,
-        // boundaryGap: false // 让折线图从 Y 轴直接开始，不留下空隙，更好看
-    },
-    yAxis: {
-        type: 'value',
-        // scale: true // 🌟 优化3：Y轴不从 0 开始，根据数据自动缩放，折线波动更直观
-    },
-    series
+    title: { text: title, left: 'center', textStyle: { fontSize: 16, color: '#333' } },
+    tooltip: { trigger: 'axis' },
+    legend: { top: 'bottom', data: series.map(item => item.name), selectedMode: false },
+    grid: { top: 50, bottom: 50, left: '5%', right: '5%', containLabel: true },
+    xAxis: { type: 'category', data: xData },
+    yAxis: { type: 'value' },
+    series,
 })
 
-// 模拟真实健康监测数据（一周）
-const getMockData = () => {
-    return [
-        { recordData: '10-01', Weight: 72.5, DiastolicPressure: 82, SystolicBloodPressure: 125, BloodSugar: 5.6, sleepTime: 7.2 },
-        { recordData: '10-02', Weight: 72.1, DiastolicPressure: 80, SystolicBloodPressure: 122, BloodSugar: 5.4, sleepTime: 8.0 },
-        { recordData: '10-03', Weight: 71.8, DiastolicPressure: 78, SystolicBloodPressure: 118, BloodSugar: 5.8, sleepTime: 6.5 },
-        { recordData: '10-04', Weight: 72.0, DiastolicPressure: 85, SystolicBloodPressure: 130, BloodSugar: 6.1, sleepTime: 7.0 },
-        { recordData: '10-05', Weight: 71.5, DiastolicPressure: 79, SystolicBloodPressure: 120, BloodSugar: 5.2, sleepTime: 7.8 },
-        { recordData: '10-06', Weight: 71.2, DiastolicPressure: 81, SystolicBloodPressure: 124, BloodSugar: 5.5, sleepTime: 8.2 },
-        { recordData: '10-07', Weight: 70.8, DiastolicPressure: 77, SystolicBloodPressure: 115, BloodSugar: 5.3, sleepTime: 7.5 },
-    ]
+const loadUser = async () => {
+    try {
+        const res = await getUserProFile(userId)
+        userName.value = res.name
+    } catch (e) {
+        userName.value = `用户 ${userId}`
+    }
 }
 
-
-
-const local = () => {
-    // 查询展示信息 InformationPicture => 去后端数据库查
-    // const InformationPicture = await getInformationPicture(U.id)
-
-    const InformationPicture = { data: getMockData() }
-
-    const data = InformationPicture.data || []
-
-    // ✅ 优化：如果没有数据，给个提示
-    if (data.length === 0) {
-        ElMessage.warning('暂无健康数据')
+const local = async () => {
+    if (!userId || Number.isNaN(userId)) {
+        ElMessage.error('用户参数不正确')
         return
     }
-
-
-    // const data = []
-    const datas = data.map(d => d.recordData)
-
-    WeightValue.value = BuildPicture('体重变化曲线', datas, [{ data: data.map(d => d.Weight), type: 'line', smooth: true, name: '体重(kg)' }])
-    BloodPressureValue.value = BuildPicture('血压波动监测', datas, [{ data: data.map(d => d.DiastolicPressure), type: 'line', name: '舒张压(mmHg)' }, { data: data.map(d => d.SystolicBloodPressure), type: 'line', name: '收缩压(mmHg)' }])
-    BloodSugarValue.value = BuildPicture('血糖监测', datas, [{ data: data.map(d => d.BloodSugar), type: 'line', name: '血糖浓度(mmol/L)' }])
-    sleepTimeValue.value = BuildPicture('睡眠时长', datas, [{ data: data.map(d => d.sleepTime), type: 'line', name: '睡眠时长(h)' }])
+    loading.value = true
+    try {
+        const data = await getHealthDataMonth(userId) || []
+        if (data.length === 0) {
+            ElMessage.warning('该用户暂无健康数据')
+            return
+        }
+        const datas = data.map(d => d.recordData)
+        WeightValue.value = BuildPicture('体重变化曲线', datas,
+            [{ data: data.map(d => d.Weight), type: 'line', smooth: true, name: '体重(kg)' }])
+        BloodPressureValue.value = BuildPicture('血压波动监测', datas,
+            [{ data: data.map(d => d.DiastolicPressure), type: 'line', name: '舒张压(mmHg)' },
+            { data: data.map(d => d.SystolicBloodPressure), type: 'line', name: '收缩压(mmHg)' }])
+        BloodSugarValue.value = BuildPicture('血糖监测', datas,
+            [{ data: data.map(d => d.BloodSugar), type: 'line', name: '血糖浓度(mmol/L)' }])
+        sleepTimeValue.value = BuildPicture('睡眠时长', datas,
+            [{ data: data.map(d => d.sleepTime), type: 'line', name: '睡眠时长(h)' }])
+    } catch (e) {
+        console.log('获取健康数据失败', e)
+    } finally {
+        loading.value = false
+    }
 }
 
-onMounted(() => {
-    local()
+onMounted(async () => {
+    await loadUser()
+    await local()
 })
 
 </script>
 
 <template>
-    <div class="dashboard">
+    <div class="dashboard" v-loading="loading">
+        <div class="page-header">
+            <el-button @click="router.back()">返回</el-button>
+            <h2>{{ userName || '用户' }}的健康数据（近 7 次）</h2>
+        </div>
+
         <el-row :gutter="20">
             <el-col :span="12">
                 <el-card><v-chart :option='WeightValue' style="height:400px" autoresize /></el-card>
@@ -127,21 +112,23 @@ onMounted(() => {
     </div>
 </template>
 
-
 <style scoped>
 .dashboard {
     padding: 20px;
     background-color: #f5f7fa;
     min-height: 100vh;
-}
 
-/* .chart-box {
-    height: 400px;
-    width: 100%;
-}
+    .page-header {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 16px;
 
-.chart {
-    width: 100%;
-    height: 100%;
-} */
+        h2 {
+            margin: 0;
+            font-size: 18px;
+            color: #303133;
+        }
+    }
+}
 </style>

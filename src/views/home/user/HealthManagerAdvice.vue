@@ -45,8 +45,9 @@ const datails = ref(
 )
 
 // const datals = ref(datails.value.details)
-const datals = ref()
+const datas = ref()
 
+const sanitize = (html) => DOMPurify.sanitize(html || '')
 
 const msgDetails = async (id) => {
     // 更新主页面的信息详情
@@ -83,9 +84,11 @@ onMounted(async () => {
                                 <span>建议列表</span>
                             </div>
                         </template>
+                        <template v-if="msgList.length === 0">
+                            <el-empty description="暂无健康建议" :image-size="80" />
+                        </template>
                         <template v-for="m in msgList" :key="m.id">
                             <div class="msg-ls">
-                                <!-- TODO button 样式需要调节 -->
                                 <el-button @click="msgDetails(m.id)" :key="m.title" text class="ls-button">
                                     <span>{{ m.title }}</span>
                                 </el-button>
@@ -115,7 +118,7 @@ onMounted(async () => {
                             <p>{{ datails.details }}</p>
                         </div> -->
 
-                        <div class="main-center" v-html="datails.details"></div>
+                        <div class="main-center" v-html="sanitize(datails.details)"></div>
                     </div>
 
 

@@ -2,17 +2,14 @@ import './assets/main.css'
 import locale from 'element-plus/dist/locale/zh-cn.js'
 
 import { createApp } from 'vue'
-import { createPinia } from 'pinia'
 import { createPersistedState } from 'pinia-persistedstate-plugin'
 
 import App from './App.vue'
 import router from '@/router'
+import pinia from '@/stores'
 
-import ElementPlus from 'element-plus'  // 导入element-plus
-import 'element-plus/dist/index.css'    // 导入element-plus的样式
-
-
-const pinia = createPinia()
+import ElementPlus from 'element-plus'
+import 'element-plus/dist/index.css'
 
 const app = createApp(App)
 
